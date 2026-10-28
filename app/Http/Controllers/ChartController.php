@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Models\Clinic;
 use App\Models\Country;
 use App\Models\Forwarder;
@@ -17,27 +18,21 @@ class ChartController extends Controller
     const AGE_GAP = 10;
 
     /**
-     * @OA\Get(
-     *     path="/api/chart/admin-dashboard",
-     *     tags={"Dashboard"},
-     *     summary="Get admin dashboard data",
-     *     operationId="getDashboardData",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/chart/admin-dashboard',
+        tags: ['Dashboard'],
+        summary: 'Get admin dashboard data',
+        operationId: 'getDashboardData',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getDataForAdminDashboard()
     {
         $globalAdminTotal = User::where('type', User::ADMIN_GROUP_ORG_ADMIN)->where('enabled', '=', 1)->count();
@@ -85,40 +80,34 @@ class ChartController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/chart/country-admin-dashboard",
-     *     tags={"Dashboard"},
-     *     summary="Get country admin dashboard data",
-     *     operationId="getCountryDashboardData",
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return array
      */
+    #[OA\Get(
+        path: '/api/chart/country-admin-dashboard',
+        tags: ['Dashboard'],
+        summary: 'Get country admin dashboard data',
+        operationId: 'getCountryDashboardData',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getDataForCountryAdminDashboard(Request $request)
     {
-        $country_id = $request->get('country_id');
+        $country_id = $request->input('country_id');
         $country = Country::find($country_id);
 
         $clinicAdminTotal = DB::table('users')
@@ -163,40 +152,34 @@ class ChartController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/chart/clinic-admin-dashboard",
-     *     tags={"Dashboard"},
-     *     summary="Get clinic admin dashboard data",
-     *     operationId="getClinicDashboardData",
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return array
      */
+    #[OA\Get(
+        path: '/api/chart/clinic-admin-dashboard',
+        tags: ['Dashboard'],
+        summary: 'Get clinic admin dashboard data',
+        operationId: 'getClinicDashboardData',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getDataForClinicAdminDashboard(Request $request)
     {
-        $clinicId = $request->get('clinic_id');
+        $clinicId = $request->input('clinic_id');
         $clinic = Clinic::find($clinicId);
         $country = Country::find($clinic->country_id);
 

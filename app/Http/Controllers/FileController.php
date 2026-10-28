@@ -57,8 +57,8 @@ class FileController extends Controller
      */
     public function download(Request $request)
     {
-        $type = $request->get('type');
-        $filePath = storage_path($request->get('path'));
+        $type = $request->input('type');
+        $filePath = storage_path($request->input('path'));
         $user = Auth::user();
         if ($type === self::TYPE_PATIENT_RAW_DATA || $type === self::TYPE_SURVEY_RESULT) {
             if (file_exists($filePath) && is_file($filePath)) {

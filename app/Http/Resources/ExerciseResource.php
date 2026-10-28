@@ -25,7 +25,7 @@ class ExerciseResource extends JsonResource
             'files' => FileResource::collection($this->files()->orderBy('order')->get()),
             'categories' => $this->categories ? $this->categories->pluck('id') : [],
             'therapist_id' => $this->therapist_id,
-            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->get('therapist_id')),
+            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->input('therapist_id')),
             'additional_fields' => AdditionalFieldResource::collection($this->additionalFields),
             'global' => $this->global,
             'auto_translated' => $this->auto_translated,

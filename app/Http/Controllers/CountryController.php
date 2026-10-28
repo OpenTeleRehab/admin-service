@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Models\User;
 use App\Models\Clinic;
@@ -24,29 +25,37 @@ use Illuminate\Support\Facades\Storage;
 class CountryController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/country",
-     *     tags={"Country"},
-     *     summary="Lists all countries",
-     *     operationId="countryList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
-    public function index()
+    #[OA\Get(
+        path: '/api/country',
+        tags: ['Country'],
+        summary: 'Lists all countries',
+        operationId: 'countryList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
+    public function index(Request $request)
     {
+        if ($request->has('page_size')) {
+            $countries = Country::query()->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => CountryResource::collection($countries),
+                'total' => $countries->total(),
+                'current_page' => $countries->currentPage(),
+            ];
+        }
+
         $countries = Country::all();
 
         return [
@@ -56,127 +65,119 @@ class CountryController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/country/{country}",
-     *     summary="Get a single country",
-     *     description="Returns a single country by ID",
-     *     operationId="getCountryById",
-     *     tags={"Countries"},
-     *     @OA\Parameter(
-     *         name="country",
-     *         in="path",
-     *         description="ID of the country to retrieve",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer",
-     *             format="int64"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             type="object",
-     *             @OA\Property(
-     *                 property="data",
-     *                 type="object",
-     *                 ref="#/components/schemas/CountryResource"
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="Country not found",
-     *         @OA\JsonContent(
-     *             type="object",
-     *             @OA\Property(property="message", type="string", example="No query results for model [App\\Models\\Country] 1")
-     *         )
-     *     )
-     * )
+     * @param \App\Models\Country $country
+     *
+     * @return \Illuminate\Http\JsonResponse
      */
+    #[OA\Get(
+        path: '/api/country/{country}',
+        summary: 'Get a single country',
+        description: 'Returns a single country by ID',
+        operationId: 'getCountryById',
+        tags: ['Countries'],
+        parameters: [
+            new OA\Parameter(
+                name: 'country',
+                in: 'path',
+                description: 'ID of the country to retrieve',
+                required: true,
+                schema: new OA\Schema(type: 'integer', format: 'int64'),
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(property: 'data', type: 'object', description: 'Country resource'),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Country not found',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(
+                            property: 'message',
+                            type: 'string',
+                            example: 'No query results for model [App\\\\Models\\\\Country] 1',
+                        ),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function show(Country $country)
     {
         return response()->json(['data' => new CountryResource($country)], 200);
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/country",
-     *     tags={"Country"},
-     *     summary="Create country",
-     *     operationId="createCountry",
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Country name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="iso_code",
-     *         in="query",
-     *         description="ISO code",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="phone_code",
-     *         in="query",
-     *         description="Phone code",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_id",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_limit",
-     *         in="query",
-     *         description="Therapist limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="phc_worker_limit",
-     *         in="query",
-     *         description="Phc worker limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/country',
+        tags: ['Country'],
+        summary: 'Create country',
+        operationId: 'createCountry',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Country name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'iso_code',
+                in: 'query',
+                description: 'ISO code',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'phone_code',
+                in: 'query',
+                description: 'Phone code',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'language_id',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'therapist_limit',
+                in: 'query',
+                description: 'Therapist limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'phc_worker_limit',
+                in: 'query',
+                description: 'Phc worker limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -206,93 +207,75 @@ class CountryController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/country/{id}",
-     *     tags={"Country"},
-     *     summary="Update country",
-     *     operationId="updateCountry",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Country name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="iso_code",
-     *         in="query",
-     *         description="ISO code",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="phone_code",
-     *         in="query",
-     *         description="Phone code",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_id",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_limit",
-     *         in="query",
-     *         description="Therapist limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="phc_worker_limit",
-     *         in="query",
-     *         description="Therapist limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Country $country
      *
      * @return array|void
      */
+    #[OA\Put(
+        path: '/api/country/{id}',
+        tags: ['Country'],
+        summary: 'Update country',
+        operationId: 'updateCountry',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Country name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'iso_code',
+                in: 'query',
+                description: 'ISO code',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'phone_code',
+                in: 'query',
+                description: 'Phone code',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'language_id',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'therapist_limit',
+                in: 'query',
+                description: 'Therapist limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'phc_worker_limit',
+                in: 'query',
+                description: 'Therapist limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Country $country)
     {
         $validatedData = $request->validate([
@@ -331,39 +314,33 @@ class CountryController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/country/{id}",
-     *     tags={"Country"},
-     *     summary="Delete country",
-     *     operationId="deleteCountry",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Country $country
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/country/{id}',
+        tags: ['Country'],
+        summary: 'Delete country',
+        operationId: 'deleteCountry',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Country $country)
     {
         $countryId = $country->id;
@@ -466,12 +443,12 @@ class CountryController extends Controller
      */
     public function getCountryByClinicId(Request $request)
     {
-        $serviceType = $request->get('service_type');
+        $serviceType = $request->input('service_type');
         if ($serviceType === PhcService::SERVICE_TYPE) {
-            $phcService = PhcService::find($request->get('clinic_id'));
+            $phcService = PhcService::find($request->input('clinic_id'));
             $country = $phcService?->province?->region?->country;
         } else {
-            $clinic = Clinic::find($request->get('clinic_id'));
+            $clinic = Clinic::find($request->input('clinic_id'));
             $country = $clinic?->province?->region?->country;
         }
 
@@ -485,7 +462,7 @@ class CountryController extends Controller
      */
     public function getCountryByIsoCode(Request $request)
     {
-        $isoCode = $request->get('iso_code');
+        $isoCode = $request->input('iso_code');
         $country = Country::where('iso_code', $isoCode)->first();
 
         if (!$country) {

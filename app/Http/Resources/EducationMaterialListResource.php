@@ -23,7 +23,7 @@ class EducationMaterialListResource extends JsonResource
             ],
             'file' => $this->file_id_no_fallback ? new FileResource($this->file) : null,
             'therapist_id' => $this->therapist_id,
-            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->get('therapist_id')),
+            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->input('therapist_id')),
             'auto_translated' => $this->auto_translated,
             'children' => $this->children->count(),
             'suggested_lang' => $this->suggested_lang

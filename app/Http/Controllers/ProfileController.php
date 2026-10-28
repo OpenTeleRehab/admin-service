@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -11,27 +12,21 @@ use Illuminate\Support\Facades\Http;
 class ProfileController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/user/profile",
-     *     tags={"User profile"},
-     *     summary="Get user profile",
-     *     operationId="getUserProfile",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return \App\Http\Resources\UserResource
      */
+    #[OA\Get(
+        path: '/api/user/profile',
+        tags: ['User profile'],
+        summary: 'Get user profile',
+        operationId: 'getUserProfile',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getUserProfile()
     {
         $user = Auth::user();
@@ -47,57 +42,49 @@ class ProfileController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/user/update-password",
-     *     tags={"User profile"},
-     *     summary="Update user password",
-     *     operationId="updateUserPassword",
-     *     @OA\Parameter(
-     *         name="current_password",
-     *         in="query",
-     *         description="Current password",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="new_password",
-     *         in="query",
-     *         description="New password",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|bool[]
      */
+    #[OA\Put(
+        path: '/api/user/update-password',
+        tags: ['User profile'],
+        summary: 'Update user password',
+        operationId: 'updateUserPassword',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'current_password',
+                in: 'query',
+                description: 'Current password',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'new_password',
+                in: 'query',
+                description: 'New password',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updatePassword(Request $request)
     {
         $user = Auth::user();
-        $password = $request->get('current_password');
+        $password = $request->input('current_password');
         $userResponse = KeycloakHelper::getLoginUser($user->email, $password);
         if ($userResponse->successful()) {
             // TODO: use own user token.
             $token = KeycloakHelper::getKeycloakAccessToken();
             $userUrl = KeycloakHelper::getUserUrl() . '/' .  KeycloakHelper::getUserUuid();
-            $newPassword = $request->get('new_password');
+            $newPassword = $request->input('new_password');
             $isCanSetPassword = KeycloakHelper::resetUserPassword(
                 $token,
                 $userUrl,
@@ -116,75 +103,60 @@ class ProfileController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/user/update-information",
-     *     tags={"User profile"},
-     *     summary="Update user profile",
-     *     operationId="updateUserProfile",
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="gender",
-     *         in="query",
-     *         description="gender",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string",
-     *             enum={"male", "female", "other"}
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_id",
-     *         in="query",
-     *         description="Language id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="language_code",
-     *         in="query",
-     *         description="Language code",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/user/update-information',
+        tags: ['User profile'],
+        summary: 'Update user profile',
+        operationId: 'updateUserProfile',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'gender',
+                in: 'query',
+                description: 'gender',
+                required: true,
+                schema: new OA\Schema(type: 'string', enum: ['male', 'female', 'other']),
+            ),
+            new OA\Parameter(
+                name: 'language_id',
+                in: 'query',
+                description: 'Language id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'language_code',
+                in: 'query',
+                description: 'Language code',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateUserProfile(Request $request)
     {
         try {
@@ -213,27 +185,21 @@ class ProfileController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/user/update-last-access",
-     *     tags={"User profile"},
-     *     summary="Update user last access",
-     *     operationId="updateUserLastAccess",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/user/update-last-access',
+        tags: ['User profile'],
+        summary: 'Update user last access',
+        operationId: 'updateUserLastAccess',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateLastAccess()
     {
         try {

@@ -29,7 +29,7 @@ class AuditLogResource extends JsonResource
         $userRegion = '';
         $userPhcService = '';
         $userProvince = '';
-        $changes = $this->changes;
+        $changes = $this->attribute_changes;
         if ($this->country_id || $this->region_id || $this->province_id || $this->clinic_id || $this->phc_service_id ) {
             $fullName = $this->causer_name ?? ExtendActivity::UNKNOWN;
             $userGroup = $this->causer_group ?? ExtendActivity::UNKNOWN;

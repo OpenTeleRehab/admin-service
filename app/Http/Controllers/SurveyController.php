@@ -22,8 +22,10 @@ class SurveyController extends Controller
 {
     protected $questionnaireService;
 
-    public function __construct(QuestionnaireService $questionnaireService)
+    public function __construct(Request $request, QuestionnaireService $questionnaireService)
     {
+        parent::__construct($request);
+
         $this->questionnaireService = $questionnaireService;
     }
     /**
@@ -31,35 +33,58 @@ class SurveyController extends Controller
      *
      * @return array
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
-        $surveys = [];
+        $query = null;
 
         if ($user->type === User::ADMIN_GROUP_SUPER_ADMIN || $user->type === User::GROUP_TRANSLATOR) {
-            $surveys = $this->getSurveysForSuperAdmin()->get();
+            $query = $this->getSurveysForSuperAdmin();
         }
 
         if ($user->type === User::ADMIN_GROUP_ORG_ADMIN) {
-            $surveys = $this->getSurveysForOrganizationAdmin()->get();
+            $query = $this->getSurveysForOrganizationAdmin();
         }
 
         if ($user->type === User::ADMIN_GROUP_COUNTRY_ADMIN) {
-            $surveys = $this->getSurveysForCountryAdmin()->get();
+            $query = $this->getSurveysForCountryAdmin();
         }
 
         if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
-            $surveys = $this->getSurveysForRegionalAdmin()->get();
+            $query = $this->getSurveysForRegionalAdmin();
         }
 
         if ($user->type === User::ADMIN_GROUP_PHC_SERVICE_ADMIN) {
-            $surveys = $this->getSurveysForPHCServiceAdmin()->get();
+            $query = $this->getSurveysForPHCServiceAdmin();
         }
 
         if ($user->type === User::ADMIN_GROUP_CLINIC_ADMIN) {
-            $surveys = $this->getSurveysForClinicAdmin()->get();
+            $query = $this->getSurveysForClinicAdmin();
         }
+
+        if ($query && $request->filled('role')) {
+            $query->where('role', $request->get('role'));
+        }
+
+        if ($query && $request->boolean('published')) {
+            $query->whereNotNull('published_date');
+        }
+
+        if ($request->has('page_size')) {
+            if (!$query) {
+                return ['success' => true, 'data' => [], 'total' => 0, 'current_page' => 1];
+            }
+            $surveys = $query->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => SurveyListResource::collection($surveys),
+                'total' => $surveys->total(),
+                'current_page' => $surveys->currentPage(),
+            ];
+        }
+
+        $surveys = $query ? $query->get() : [];
 
         return ['success' => true, 'data' => SurveyListResource::collection($surveys)];
     }
@@ -75,18 +100,18 @@ class SurveyController extends Controller
     {
         $startDate = null;
         $endDate = null;
-        if ($request->get('start_date')) {
-            $startDate = date_create_from_format('d/m/Y', $request->get('start_date'));
+        if ($request->input('start_date')) {
+            $startDate = date_create_from_format('d/m/Y', $request->input('start_date'));
             $startDate = date_format($startDate, config('settings.defaultTimestampFormat'));
         }
 
-        if ($request->get('end_date')) {
-            $endDate = date_create_from_format('d/m/Y', $request->get('end_date'));
+        if ($request->input('end_date')) {
+            $endDate = date_create_from_format('d/m/Y', $request->input('end_date'));
             $endDate = date_format($endDate, config('settings.defaultTimestampFormat'));
         }
 
         $files = $request->allFiles();
-        $data = json_decode($request->get('questionnaire'));
+        $data = json_decode($request->input('questionnaire'));
 
         $response = $this->questionnaireService->create($data, $files);
 
@@ -95,14 +120,14 @@ class SurveyController extends Controller
             $organization = Organization::where('sub_domain_name', env('APP_NAME'))->firstOrFail();
 
             $surveyData = [
-                'role' => $request->get('role'),
-                'country' => json_decode($request->get('country'), true),
-                'region' => json_decode($request->get('region'), true),
-                'province' => json_decode($request->get('province'), true),
-                'phc_service' => json_decode($request->get('phc_service'), true),
-                'gender' => json_decode($request->get('gender'), true),
-                'location' => json_decode($request->get('location'), true),
-                'clinic' => json_decode($request->get('clinic'), true),
+                'role' => $request->input('role'),
+                'country' => json_decode($request->input('country'), true),
+                'region' => json_decode($request->input('region'), true),
+                'province' => json_decode($request->input('province'), true),
+                'phc_service' => json_decode($request->input('phc_service'), true),
+                'gender' => json_decode($request->input('gender'), true),
+                'location' => json_decode($request->input('location'), true),
+                'clinic' => json_decode($request->input('clinic'), true),
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'questionnaire_id' => $response['id'],
@@ -113,7 +138,7 @@ class SurveyController extends Controller
             ];
 
             if ($user->type === User::ADMIN_GROUP_SUPER_ADMIN && env('APP_NAME') == 'hi') {
-                $surveyData['organization'] = json_decode($request->get('organization'), true);
+                $surveyData['organization'] = json_decode($request->input('organization'), true);
                 $surveyData['global'] = true;
             } else {
                 $surveyData['organization'] = [$organization->id];
@@ -165,23 +190,23 @@ class SurveyController extends Controller
      */
     public function update(Request $request, Survey $survey)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $startDate = null;
         $endDate = null;
-        if ($request->get('start_date')) {
-            $startDate = date_create_from_format('d/m/Y', $request->get('start_date'));
+        if ($request->input('start_date')) {
+            $startDate = date_create_from_format('d/m/Y', $request->input('start_date'));
             $startDate = date_format($startDate, config('settings.defaultTimestampFormat'));
         }
 
-        if ($request->get('end_date')) {
-            $endDate = date_create_from_format('d/m/Y', $request->get('end_date'));
+        if ($request->input('end_date')) {
+            $endDate = date_create_from_format('d/m/Y', $request->input('end_date'));
             $endDate = date_format($endDate, config('settings.defaultTimestampFormat'));
         }
 
         $files = $request->allFiles();
-        $data = json_decode($request->get('questionnaire'));
-        $noFileQuestions = $request->get('no_file_questions', []);
+        $data = json_decode($request->input('questionnaire'));
+        $noFileQuestions = $request->input('no_file_questions', []);
 
         $response = $this->questionnaireService->update($survey->questionnaire, $data, $files, $noFileQuestions);
 
@@ -190,14 +215,14 @@ class SurveyController extends Controller
             $organization = Organization::where('sub_domain_name', env('APP_NAME'))->firstOrFail();
 
             $surveyData = [
-                'role' => $request->get('role'),
-                'country' => json_decode($request->get('country'), true),
-                'region' => json_decode($request->get('region'), true),
-                'province' => json_decode($request->get('province'), true),
-                'phc_service' => json_decode($request->get('phc_service'), true),
-                'gender' => json_decode($request->get('gender'), true),
-                'location' => json_decode($request->get('location'), true),
-                'clinic' => json_decode($request->get('clinic'), true),
+                'role' => $request->input('role'),
+                'country' => json_decode($request->input('country'), true),
+                'region' => json_decode($request->input('region'), true),
+                'province' => json_decode($request->input('province'), true),
+                'phc_service' => json_decode($request->input('phc_service'), true),
+                'gender' => json_decode($request->input('gender'), true),
+                'location' => json_decode($request->input('location'), true),
+                'clinic' => json_decode($request->input('clinic'), true),
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'include_at_the_start' => $request->boolean('include_at_the_start'),
@@ -206,7 +231,7 @@ class SurveyController extends Controller
             ];
 
             if ($user->type === User::ADMIN_GROUP_SUPER_ADMIN && env('APP_NAME') == 'hi') {
-                $surveyData['organization'] = json_decode($request->get('organization'), true);
+                $surveyData['organization'] = json_decode($request->input('organization'), true);
                 $surveyData['global'] = true;
             } else {
                 $surveyData['organization'] = [$organization->id];
@@ -230,8 +255,8 @@ class SurveyController extends Controller
             }
 
             if ($request->filled('service_type')) {
-                $surveyData['clinic'] = $request->get('service_type') === Survey::PHC_SERVICE ? [] : $surveyData['clinic'];
-                $surveyData['phc_service'] = $request->get('service_type') === Survey::REHAB_SERVICE ? [] : $surveyData['phc_service'];
+                $surveyData['clinic'] = $request->input('service_type') === Survey::PHC_SERVICE ? [] : $surveyData['clinic'];
+                $surveyData['phc_service'] = $request->input('service_type') === Survey::REHAB_SERVICE ? [] : $surveyData['phc_service'];
             }
 
             $survey->update($surveyData);
@@ -394,7 +419,7 @@ class SurveyController extends Controller
         $authUser = Auth::user();
         $type = $authUser->type;
         $survey = null;
-        $organization = Organization::where('sub_domain_name', $request->get('organization') ?? env('APP_NAME'))->first();
+        $organization = Organization::where('sub_domain_name', $request->input('organization') ?? env('APP_NAME'))->first();
 
         switch ($type) {
             case User::ADMIN_GROUP_ORG_ADMIN:
@@ -542,15 +567,15 @@ class SurveyController extends Controller
                         $join->on('surveys.id', '=', 'user_surveys.survey_id')
                             ->where('user_surveys.user_id', $authUser->patient_user_id)
                             ->where('user_surveys.treatment_plan_id', $request->integer('treatment_plan_id'))
-                            ->where('user_surveys.survey_phase', $request->get('survey_phase'));
+                            ->where('user_surveys.survey_phase', $request->input('survey_phase'));
                     })
                     ->where(function ($query) {
                         $query->whereNull('user_surveys.id')
                             ->orWhereNull('user_surveys.answer');
                     })
                     ->whereJsonContains('organization', $organization?->id)
-                    ->whereJsonContains('location', $request->get('location'))
-                    ->whereJsonContains('gender', $request->get('gender'))
+                    ->whereJsonContains('location', $request->input('location'))
+                    ->whereJsonContains('gender', $request->input('gender'))
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $authUser->country_id)
                     ->whereJsonContains('region', $authUser->region_id)
@@ -573,8 +598,8 @@ class SurveyController extends Controller
                     ->whereJsonContains('organization', $organization?->id)
                     ->whereDate('start_date', '<=', Carbon::now())
                     ->whereDate('end_date', '>=', Carbon::now())
-                    ->whereJsonContains('location', $request->get('location'))
-                    ->whereJsonContains('gender', $request->get('gender'))
+                    ->whereJsonContains('location', $request->input('location'))
+                    ->whereJsonContains('gender', $request->input('gender'))
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $authUser->country_id)
                     ->whereJsonContains('region', $authUser->region_id)
@@ -609,9 +634,9 @@ class SurveyController extends Controller
      */
     public function getPublishSurveyByUserType(Request $request)
     {
-        $type = $request->get('type');
+        $type = $request->input('type');
         $survey = null;
-        $organization = Organization::where('sub_domain_name', $request->get('organization'))->first();
+        $organization = Organization::where('sub_domain_name', $request->input('organization'))->first();
         switch ($type) {
             case User::ADMIN_GROUP_ORG_ADMIN:
                 $survey = Survey::where('role', $type)
@@ -757,15 +782,15 @@ class SurveyController extends Controller
                         $join->on('surveys.id', '=', 'user_surveys.survey_id')
                             ->where('user_surveys.user_id', $request->integer('user_id'))
                             ->where('user_surveys.treatment_plan_id', $request->integer('treatment_plan_id'))
-                            ->where('user_surveys.survey_phase', $request->get('survey_phase'));
+                            ->where('user_surveys.survey_phase', $request->input('survey_phase'));
                     })
                     ->where(function ($query) {
                         $query->whereNull('user_surveys.id')
                             ->orWhereNull('user_surveys.answer');
                     })
                     ->whereJsonContains('organization', $organization?->id)
-                    ->whereJsonContains('location', $request->get('location'))
-                    ->whereJsonContains('gender', $request->get('gender'))
+                    ->whereJsonContains('location', $request->input('location'))
+                    ->whereJsonContains('gender', $request->input('gender'))
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $request->integer('country_id'))
                     ->whereJsonContains('region', $request->integer('region_id'))
@@ -788,8 +813,8 @@ class SurveyController extends Controller
                     ->whereJsonContains('organization', $organization?->id)
                     ->whereDate('start_date', '<=', Carbon::now())
                     ->whereDate('end_date', '>=', Carbon::now())
-                    ->whereJsonContains('location', $request->get('location'))
-                    ->whereJsonContains('gender', $request->get('gender'))
+                    ->whereJsonContains('location', $request->input('location'))
+                    ->whereJsonContains('gender', $request->input('gender'))
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $request->integer('country_id'))
                     ->whereJsonContains('region', $request->integer('region_id'))
@@ -833,7 +858,7 @@ class SurveyController extends Controller
                     'survey_phase' => $request->string('survey_phase'),
                 ],
                 [
-                    'answer' => json_decode($request->get('answers')),
+                    'answer' => json_decode($request->input('answers')),
                     'status' => UserSurvey::STATUS_COMPLETED,
                     'completed_at' => Carbon::now(),
                     'survey_phase' => $request->string('survey_phase'),
@@ -846,7 +871,7 @@ class SurveyController extends Controller
                     'survey_id' => $request->integer('survey_id'),
                 ],
                 [
-                    'answer' => json_decode($request->get('answers')),
+                    'answer' => json_decode($request->input('answers')),
                     'status' => UserSurvey::STATUS_COMPLETED,
                     'completed_at' => Carbon::now(),
                 ]

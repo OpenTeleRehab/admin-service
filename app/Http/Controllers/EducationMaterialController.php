@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Events\ApplyMaterialAutoTranslationEvent;
 use App\Helpers\ContentHelper;
 use App\Helpers\FileHelper;
@@ -21,43 +22,37 @@ use Illuminate\Support\Facades\Log;
 class EducationMaterialController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/education-material",
-     *     tags={"Education Material"},
-     *     summary="Lists education materials",
-     *     operationId="educationMaterialList",
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/education-material',
+        tags: ['Education Material'],
+        summary: 'Lists education materials',
+        operationId: 'educationMaterialList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $authUser = Auth::user();
-        $therapistId = $request->get('therapist_id');
-        $filter = json_decode($request->get('filter'), true);
+        $therapistId = $request->input('therapist_id');
+        $filter = json_decode($request->input('filter'), true);
 
         $query = EducationMaterial::select('education_materials.*')->where('education_materials.parent_id', null);
 
@@ -98,8 +93,8 @@ class EducationMaterialController extends Controller
             $query->whereRaw("JSON_EXTRACT(LOWER(title), \"$.$locale\") LIKE ?", ['%' . strtolower($filter['search_value']) . '%']);
         }
 
-        if ($request->get('categories')) {
-            $categories = $request->get('categories');
+        if ($request->input('categories')) {
+            $categories = $request->input('categories');
             foreach ($categories as $category) {
                 $query->whereHas('categories', function ($query) use ($category) {
                     $query->where('categories.id', $category);
@@ -107,7 +102,7 @@ class EducationMaterialController extends Controller
             }
         }
 
-        $educationMaterials = $query->paginate($request->get('page_size'));
+        $educationMaterials = $query->paginate($request->input('page_size'));
 
         $info = [
             'current_page' => $educationMaterials->currentPage(),
@@ -121,63 +116,55 @@ class EducationMaterialController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/education-material",
-     *     tags={"Education Material"},
-     *     summary="Create education materials",
-     *     operationId="createEducationMaterial",
-     *     @OA\Parameter(
-     *         name="title",
-     *         in="query",
-     *         description="Title",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="categories",
-     *         in="query",
-     *         description="Category id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\MediaType(
-     *             mediaType="multipart/form-data",
-     *             @OA\Schema(
-     *                 @OA\Property(
-     *                     description="file to upload",
-     *                     property="file",
-     *                     type="file",
-     *                ),
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/education-material',
+        tags: ['Education Material'],
+        summary: 'Create education materials',
+        operationId: 'createEducationMaterial',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'title',
+                in: 'query',
+                description: 'Title',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'categories',
+                in: 'query',
+                description: 'Category id',
+                required: false,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: [
+                new OA\MediaType(
+                    mediaType: 'multipart/form-data',
+                    schema: new OA\Schema(
+                        properties: [
+                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                        ],
+                    ),
+                ),
+            ],
+        ),
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.education_material_create'];
         }
@@ -196,7 +183,7 @@ class EducationMaterialController extends Controller
             $file = FileHelper::createFile($uploadedFile, File::EDUCATION_MATERIAL_PATH, File::EDUCATION_MATERIAL_THUMBNAIL_PATH);
         }
 
-        $copyId = $request->get('copy_id');
+        $copyId = $request->input('copy_id');
         if ($copyId) {
             // Clone education material.
             $educationMaterial = EducationMaterial::findOrFail($copyId)->replicate();
@@ -218,7 +205,7 @@ class EducationMaterialController extends Controller
 
             // Update form elements.
             $educationMaterial->update([
-                'title' => $request->get('title'),
+                'title' => $request->input('title'),
                 'share_to_hi_library' => false,
                 'file_id' => $file->id,
                 'therapist_id' => $therapistId,
@@ -227,7 +214,7 @@ class EducationMaterialController extends Controller
             ]);
         } elseif (!empty($file)) {
             $educationMaterial = EducationMaterial::create([
-                'title' => $request->get('title'),
+                'title' => $request->input('title'),
                 'share_to_hi_library' => $request->boolean('share_to_hi_library'),
                 'file_id' => $file->id,
                 'therapist_id' => $therapistId,
@@ -241,7 +228,7 @@ class EducationMaterialController extends Controller
         }
 
         // Attach category to education material.
-        $this->attachCategories($educationMaterial, $request->get('categories'));
+        $this->attachCategories($educationMaterial, $request->input('categories'));
 
         // Add automatic translation for Education material.
         try {
@@ -260,20 +247,20 @@ class EducationMaterialController extends Controller
      */
     public function suggest(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.education_material_suggest'];
         }
 
-        $foundEducationMaterial = EducationMaterial::find($request->get('id'));
+        $foundEducationMaterial = EducationMaterial::find($request->input('id'));
 
         if (!$foundEducationMaterial || !$foundEducationMaterial->auto_translated || (int) $foundEducationMaterial->therapist_id === (int) $therapistId) {
             return ['success' => false, 'message' => 'error_message.education_material_suggest'];
         }
 
         $educationMaterial = EducationMaterial::create([
-            'title' => $request->get('title'),
-            'file_id' => $request->get('file_id'),
+            'title' => $request->input('title'),
+            'file_id' => $request->input('file_id'),
             'therapist_id' => $therapistId,
             'parent_id' => $foundEducationMaterial->id,
             'global' => env('APP_NAME') == 'hi',
@@ -303,7 +290,7 @@ class EducationMaterialController extends Controller
         }
 
         $parentEducationMaterial->update([
-            'title' => $request->get('title'),
+            'title' => $request->input('title'),
             'auto_translated' => false,
         ]);
 
@@ -326,84 +313,72 @@ class EducationMaterialController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/education-material/{id}",
-     *     tags={"Education Material"},
-     *     summary="Update education materials",
-     *     operationId="updateEducationMaterial",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Material id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="title",
-     *         in="query",
-     *         description="Title",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="path",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="categories",
-     *         in="query",
-     *         description="Category id",
-     *         required=false,
-     *         @OA\Schema(
-     *          type="string"
-     *         )
-     *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\MediaType(
-     *             mediaType="multipart/form-data",
-     *             @OA\Schema(
-     *                 @OA\Property(
-     *                     description="file to upload",
-     *                     property="file",
-     *                     type="file",
-     *                ),
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\EducationMaterial $educationMaterial
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/education-material/{id}',
+        tags: ['Education Material'],
+        summary: 'Update education materials',
+        operationId: 'updateEducationMaterial',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Material id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'title',
+                in: 'query',
+                description: 'Title',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'path',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'categories',
+                in: 'query',
+                description: 'Category id',
+                required: false,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: [
+                new OA\MediaType(
+                    mediaType: 'multipart/form-data',
+                    schema: new OA\Schema(
+                        properties: [
+                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                        ],
+                    ),
+                ),
+            ],
+        ),
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, EducationMaterial $educationMaterial)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.education_material_update'];
         }
@@ -421,14 +396,14 @@ class EducationMaterialController extends Controller
 
             $newFile = FileHelper::createFile($uploadedFile, File::EDUCATION_MATERIAL_PATH, File::EDUCATION_MATERIAL_THUMBNAIL_PATH);
             $educationMaterial->fill([
-                'title' => $request->get('title'),
+                'title' => $request->input('title'),
                 'share_to_hi_library' => $request->boolean('share_to_hi_library'),
                 'share_with_phc_worker' => $request->boolean('share_with_phc_worker'),
                 'file_id' => $newFile->id,
             ]);
         } else {
             $educationMaterial->fill([
-                'title' => $request->get('title'),
+                'title' => $request->input('title'),
                 'share_to_hi_library' => $request->boolean('share_to_hi_library'),
                 'share_with_phc_worker' => $request->boolean('share_with_phc_worker'),
             ]);
@@ -443,45 +418,39 @@ class EducationMaterialController extends Controller
 
         // Attach category to education material.
         EducationMaterialCategory::where('education_material_id', $educationMaterial->id)->delete();
-        $this->attachCategories($educationMaterial, $request->get('categories'));
+        $this->attachCategories($educationMaterial, $request->input('categories'));
 
         return ['success' => true, 'message' => 'success_message.education_material_update'];
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/education-material/{id}",
-     *     tags={"Education Material"},
-     *     summary="Delete education materials",
-     *     operationId="deleteEducationMaterial",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Material id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\EducationMaterial $educationMaterial
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/education-material/{id}',
+        tags: ['Education Material'],
+        summary: 'Delete education materials',
+        operationId: 'deleteEducationMaterial',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Material id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(EducationMaterial $educationMaterial)
     {
         if ($educationMaterial->suggested_lang) {
@@ -494,101 +463,85 @@ class EducationMaterialController extends Controller
     }
 
     /**
-     * @OA\Get (
-     *     path="/api/education-material/list/by-ids",
-     *     tags={"Education Material"},
-     *     summary="Education material list",
-     *     operationId="listEducationMaterialByIds",
-     *     @OA\Parameter(
-     *         name="material_ids[]",
-     *         in="query",
-     *         description="Material id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
      * @param \Illuminate\Http\Request $request
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
+    #[OA\Get(
+        path: '/api/education-material/list/by-ids',
+        tags: ['Education Material'],
+        summary: 'Education material list',
+        operationId: 'listEducationMaterialByIds',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'material_ids[]',
+                in: 'query',
+                description: 'Material id',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByIds(Request $request)
     {
-        $materialIds = $request->get('material_ids', []);
+        $materialIds = $request->input('material_ids', []);
         $materials = EducationMaterial::withTrashed()->whereIn('id', $materialIds)->get();
         return EducationMaterialResource::collection($materials);
     }
 
     /**
-     * @OA\Post (
-     *     path="/api/education-material/updateFavorite/by-therapist/{educationMaterial}",
-     *     tags={"Education Material"},
-     *     summary="Update favorite material",
-     *     operationId="updateFavoriteMaterial",
-     *     @OA\Parameter(
-     *         name="educationMaterial",
-     *         in="path",
-     *         description="Material id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="is_favorite",
-     *         in="query",
-     *         description="Is favorite exercise",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer",
-     *              enum={0,1}
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_id",
-     *         in="query",
-     *         description="Therapist id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\EducationMaterial $educationMaterial
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/education-material/updateFavorite/by-therapist/{educationMaterial}',
+        tags: ['Education Material'],
+        summary: 'Update favorite material',
+        operationId: 'updateFavoriteMaterial',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'educationMaterial',
+                in: 'path',
+                description: 'Material id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'is_favorite',
+                in: 'query',
+                description: 'Is favorite exercise',
+                required: true,
+                schema: new OA\Schema(type: 'integer', enum: [0, 1]),
+            ),
+            new OA\Parameter(
+                name: 'therapist_id',
+                in: 'query',
+                description: 'Therapist id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateFavorite(Request $request, EducationMaterial $educationMaterial)
     {
-        $favorite = $request->get('is_favorite');
-        $therapistId = $request->get('therapist_id');
+        $favorite = $request->input('is_favorite');
+        $therapistId = $request->input('therapist_id');
 
         ContentHelper::flagFavoriteActivity($favorite, $therapistId, $educationMaterial);
         return ['success' => true, 'message' => 'success_message.education_material_update'];
@@ -635,7 +588,7 @@ class EducationMaterialController extends Controller
      */
     public function getEducationMaterialCategoriesForOpenLibrary(Request $request)
     {
-        return EducationMaterialCategory::where('education_material_id', $request->get('id'))->get();
+        return EducationMaterialCategory::where('education_material_id', $request->input('id'))->get();
     }
 
     /**
@@ -645,7 +598,7 @@ class EducationMaterialController extends Controller
      */
     public function getEducationMaterialFiles(Request $request)
     {
-        $fileIDs = $request->get('file_ids', []);
+        $fileIDs = $request->input('file_ids', []);
         $files = File::whereIn('id', $fileIDs)->get();
         return $files;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
@@ -24,47 +25,27 @@ use Illuminate\Support\Facades\Log;
 class ClinicController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/clinic",
-     *     tags={"Clinic"},
-     *     summary="Lists all clinics",
-     *     operationId="clinicList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/clinic',
+        tags: ['Clinic'],
+        summary: 'Lists all clinics',
+        operationId: 'clinicList',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
-        $searchValue = $request->get('search_value');
-        $pageSize = $request->get('page_size', 99999);
+        $searchValue = $request->input('search_value');
+        $pageSize = $request->input('page_size', 99999);
 
-        $user = Auth::user();
-
-        $query = Clinic::query();
-
-        if ($user->type === User::ADMIN_GROUP_COUNTRY_ADMIN) {
-            $query->where('country_id', $user->country_id);
-        } else if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
-            $regionIds = $user->regions->pluck('id')->toArray();
-
-            if ($user->region_id) {
-                $regionIds[] = $user->region_id;
-            }
-
-            $query->whereIn('region_id', array_unique($regionIds));
-        }
+        $query = $this->scopedQuery();
 
         if ($searchValue) {
             $query->where(function ($q) use ($searchValue) {
@@ -73,7 +54,7 @@ class ClinicController extends Controller
         }
 
         if ($request->has('filters')) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             foreach ($filters as $filter) {
                 $filterObj = json_decode($filter);
                 if ($filterObj->columnName === 'province') {
@@ -96,77 +77,63 @@ class ClinicController extends Controller
         }
 
         $clinics = $query->paginate($pageSize);
-        return ['success' => true, 'data' => ClinicResource::collection($clinics)];
+        return ['success' => true, 'data' => ClinicResource::collection($clinics), 'total' => $clinics->total(), 'current_page' => $clinics->currentPage()];
     }
     /**
-     * @OA\Post(
-     *     path="/api/clinic",
-     *     tags={"Clinic"},
-     *     summary="Create clinic",
-     *     operationId="createClinic",
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Clinic name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="region_id",
-     *         in="query",
-     *         description="Region",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="province_id",
-     *         in="query",
-     *         description="Province",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_limit",
-     *         in="query",
-     *         description="Therapist limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/clinic',
+        tags: ['Clinic'],
+        summary: 'Create clinic',
+        operationId: 'createClinic',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Clinic name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'country',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'region_id',
+                in: 'query',
+                description: 'Region',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'province_id',
+                in: 'query',
+                description: 'Province',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'therapist_limit',
+                in: 'query',
+                description: 'Therapist limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -191,84 +158,104 @@ class ClinicController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/clinic/{id}",
-     *     tags={"Clinic"},
-     *     summary="Update clinic",
-     *     operationId="updateClinic",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Clinic name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="region",
-     *         in="query",
-     *         description="Region",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="province",
-     *         in="query",
-     *         description="Province",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_limit",
-     *         in="query",
-     *         description="Therapist limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
+     * @param int $id
      *
+     * @return array
+     */
+    public function show($id)
+    {
+        $clinic = $this->scopedQuery()->findOrFail($id);
+
+        return ['success' => true, 'data' => new ClinicResource($clinic)];
+    }
+
+    /**
+     * Clinics visible to the authenticated user.
+     */
+    private function scopedQuery()
+    {
+        $user = Auth::user();
+
+        $query = Clinic::query();
+
+        if ($user->type === User::ADMIN_GROUP_COUNTRY_ADMIN) {
+            $query->where('country_id', $user->country_id);
+        } else if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
+            $regionIds = $user->regions->pluck('id')->toArray();
+
+            if ($user->region_id) {
+                $regionIds[] = $user->region_id;
+            }
+
+            $query->whereIn('region_id', array_unique($regionIds));
+        }
+
+        return $query;
+    }
+
+    /**
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Clinic $clinic
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/clinic/{id}',
+        tags: ['Clinic'],
+        summary: 'Update clinic',
+        operationId: 'updateClinic',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Clinic name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'country',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'region',
+                in: 'query',
+                description: 'Region',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'province',
+                in: 'query',
+                description: 'Province',
+                required: false,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'therapist_limit',
+                in: 'query',
+                description: 'Therapist limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Clinic $clinic)
     {
         $validatedData = $request->validate([
@@ -315,39 +302,33 @@ class ClinicController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/clinic/{id}",
-     *     tags={"Clinic"},
-     *     summary="Delete clinic",
-     *     operationId="DeleteClinic",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Clinic $clinic
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/clinic/{id}',
+        tags: ['Clinic'],
+        summary: 'Delete clinic',
+        operationId: 'DeleteClinic',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Clinic $clinic)
     {
         if (!$clinic->is_used) {
@@ -426,40 +407,34 @@ class ClinicController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/clinic/therapist-limit/count/by-country",
-     *     tags={"Clinic"},
-     *     summary="Total therapist limit by country",
-     *     operationId="totalTherapistLimit",
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Get(
+        path: '/api/clinic/therapist-limit/count/by-country',
+        tags: ['Clinic'],
+        summary: 'Total therapist limit by country',
+        operationId: 'totalTherapistLimit',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function countTherapistLimitByCountry(Request $request)
     {
-        $countryId = $request->get('country_id');
+        $countryId = $request->input('country_id');
         $therapistLimitTotal = DB::table('clinics')
             ->select(DB::raw('
                 SUM(therapist_limit) AS total
@@ -474,40 +449,34 @@ class ClinicController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/clinic/therapist/count/by-clinic",
-     *     tags={"Clinic"},
-     *     summary="Total therapist by clinic",
-     *     operationId="totalTherapistByClinic",
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Get(
+        path: '/api/clinic/therapist/count/by-clinic',
+        tags: ['Clinic'],
+        summary: 'Total therapist by clinic',
+        operationId: 'totalTherapistByClinic',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function countTherapistByClinic(Request $request)
     {
-        $clinicId = $request->get('clinic_id');
+        $clinicId = $request->input('clinic_id');
 
         $therapistData = [];
         $response = Http::withToken(Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE))
@@ -616,7 +585,7 @@ class ClinicController extends Controller
      */
     public function getByProvince(Request $request)
     {
-        $rehabServices = Clinic::where('province_id', $request->get('province_id'))->get();
+        $rehabServices = Clinic::where('province_id', $request->input('province_id'))->get();
 
         return response()->json(['data' => ClinicResource::collection($rehabServices)], 200);
     }

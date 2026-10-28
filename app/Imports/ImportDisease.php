@@ -18,7 +18,7 @@ class ImportDisease implements OnEachRow, WithHeadingRow, WithEvents
      *
      * @return void
      */
-    public function onRow(Row $row)
+    public function onRow(Row $row): void
     {
         if (!App::isLocale('en')) {
             App::setLocale('en');

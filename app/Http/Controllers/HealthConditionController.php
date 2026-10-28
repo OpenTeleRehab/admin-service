@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Services\HealthConditionService;
 use App\Events\ApplyHealthConditionAutoTranslationEvent;
 use App\Http\Resources\HealthConditionResource;
@@ -14,44 +15,38 @@ use Illuminate\Support\Facades\Log;
 class HealthConditionController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/health-condition",
-     *     tags={"HealthCondition"},
-     *     summary="Lists all health conditions",
-     *     operationId="healthConditionList",
-     *     @OA\Parameter(
-     *          name="parent_id",
-     *          in="query",
-     *          description="Health condition group id",
-     *          required=false,
-     *          @OA\Schema(
-     *              type="integer"
-     *          )
-     *      ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/health-condition',
+        tags: ['HealthCondition'],
+        summary: 'Lists all health conditions',
+        operationId: 'healthConditionList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'parent_id',
+                in: 'query',
+                description: 'Health condition group id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $query = HealthCondition::query();
 
         if ($request->has('parent_id')) {
-            $query->where('parent_id', $request->get('parent_id'));
+            $query->where('parent_id', $request->input('parent_id'));
         }
 
         $healthConditions = $query->get();
@@ -73,53 +68,45 @@ class HealthConditionController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/health-condition",
-     *     tags={"HealthCondition"},
-     *     summary="Create health condition",
-     *     operationId="createHealthCondition",
-     *     @OA\Parameter(
-     *         name="health_condition_group",
-     *         in="query",
-     *         description="Health condition group",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *      @OA\Parameter(
-     *         name="health_condition_value",
-     *         in="query",
-     *         description="Health condition name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/health-condition',
+        tags: ['HealthCondition'],
+        summary: 'Create health condition',
+        operationId: 'createHealthCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'health_condition_group',
+                in: 'query',
+                description: 'Health condition group',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'health_condition_value',
+                in: 'query',
+                description: 'Health condition name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
-        if ($request->get('health_condition_group')) {
-            $parent = HealthConditionGroup::find($request->get('health_condition_group'));
+        if ($request->input('health_condition_group')) {
+            $parent = HealthConditionGroup::find($request->input('health_condition_group'));
 
-            $healthConditionTitles = explode(';', $request->get('health_condition_value', ''));
+            $healthConditionTitles = explode(';', $request->input('health_condition_value', ''));
             foreach ($healthConditionTitles as $healthConditionTitle) {
                 if (trim($healthConditionTitle)) {
                     $healthCondition = HealthCondition::create([
@@ -143,61 +130,51 @@ class HealthConditionController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/health-condition/{id}",
-     *     tags={"HealthCondition"},
-     *     summary="Update health condition",
-     *     operationId="updateHealthCondition",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Health condition id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="health_condition",
-     *         in="query",
-     *         description="Health condition",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @param HealthCondition $healthCondition
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/health-condition/{id}',
+        tags: ['HealthCondition'],
+        summary: 'Update health condition',
+        operationId: 'updateHealthCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Health condition id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'health_condition',
+                in: 'query',
+                description: 'Health condition',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, HealthCondition $healthCondition)
     {
         $healthCondition->fill([
-            'title' => $request->get('health_condition_value'),
+            'title' => $request->input('health_condition_value'),
         ]);
 
         // Remove auto translation flag.
@@ -211,39 +188,33 @@ class HealthConditionController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/health-condition/{id}",
-     *     tags={"HealthCondition"},
-     *     summary="Delete health condition",
-     *     operationId="deleteHealthCondition",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Health condition id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param HealthCondition $healthCondition
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/health-condition/{id}',
+        tags: ['HealthCondition'],
+        summary: 'Delete health condition',
+        operationId: 'deleteHealthCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Health condition id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(HealthCondition $healthCondition)
     {
         $healthCondition->delete();
@@ -255,7 +226,7 @@ class HealthConditionController extends Controller
     {
         $ids = $request->query('ids');
         $title = $request->query('title');
-        $languageCode = Language::find($request->get('language_id'))?->code ?? config('app.fallback_locale');
+        $languageCode = Language::find($request->input('language_id'))?->code ?? config('app.fallback_locale');
 
         $healthConditionService = new HealthConditionService();
         $healthConditions = $healthConditionService->findHealthConditions($ids, $title, $languageCode);

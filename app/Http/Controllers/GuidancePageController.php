@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Events\ApplyGuidanceAutoTranslationEvent;
 use App\Helpers\FileHelper;
 use App\Helpers\LanguageHelper;
@@ -16,27 +17,21 @@ use Illuminate\Support\Facades\Log;
 class GuidancePageController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/guidance-page",
-     *     tags={"Guidance Page"},
-     *     summary="Lists all pages",
-     *     operationId="guidancePageList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/guidance-page',
+        tags: ['Guidance Page'],
+        summary: 'Lists all pages',
+        operationId: 'guidancePageList',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $validatedData = $request->validate([
@@ -49,65 +44,55 @@ class GuidancePageController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/guidance-page",
-     *     tags={"Guidance Page"},
-     *     summary="Create guidance page",
-     *     operationId="createGuidancePage",
-     *     @OA\Parameter(
-     *         name="title",
-     *         in="query",
-     *         description="Title",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *      @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="target_role",
-     *         in="query",
-     *         description="Target Role",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/guidance-page',
+        tags: ['Guidance Page'],
+        summary: 'Create guidance page',
+        operationId: 'createGuidancePage',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'title',
+                in: 'query',
+                description: 'Title',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'target_role',
+                in: 'query',
+                description: 'Target Role',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $lastOrderingIndex = Guidance::count() + 1;
 
         $guidance = Guidance::create([
-            'title' => $request->get('title'),
-            'content' => $request->get('content'),
+            'title' => $request->input('title'),
+            'content' => $request->input('content'),
             'order' => $lastOrderingIndex,
-            'target_role' => $request->get('target_role'),
+            'target_role' => $request->input('target_role'),
         ]);
 
         // Add automatic translation for Guidance.
@@ -131,74 +116,62 @@ class GuidancePageController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/guidance-page/{id}",
-     *     tags={"Guidance Page"},
-     *     summary="Update guidance page",
-     *     operationId="updateGuidancePage",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="title",
-     *         in="query",
-     *         description="Title",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *      @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="target_role",
-     *         in="query",
-     *         description="Target Role",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Guidance $guidancePage
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/guidance-page/{id}',
+        tags: ['Guidance Page'],
+        summary: 'Update guidance page',
+        operationId: 'updateGuidancePage',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'title',
+                in: 'query',
+                description: 'Title',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'target_role',
+                in: 'query',
+                description: 'Target Role',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Guidance $guidancePage)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $guidancePage->fill([
-            'title' => $request->get('title'),
-            'content' => $request->get('content'),
-            'target_role' => $request->get('target_role'),
+            'title' => $request->input('title'),
+            'content' => $request->input('content'),
+            'target_role' => $request->input('target_role'),
         ]);
 
         // Remove auto translation flag.
@@ -218,7 +191,7 @@ class GuidancePageController extends Controller
      */
     public function updateOrder(Request $request)
     {
-        $data = json_decode($request->get('data'));
+        $data = json_decode($request->input('data'));
         $guidancePages = $data->guidancePages;
         foreach ($guidancePages as $index => $guidancePage) {
             Guidance::where('id', $guidancePage->id)
@@ -231,39 +204,33 @@ class GuidancePageController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/guidance-page/{id}",
-     *     tags={"Guidance Page"},
-     *     summary="Delete guidance page",
-     *     operationId="deleteGuidance",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Guidance id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Guidance $guidancePage
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/guidance-page/{id}',
+        tags: ['Guidance Page'],
+        summary: 'Delete guidance page',
+        operationId: 'deleteGuidance',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Guidance id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Guidance $guidancePage)
     {
         if ($guidancePage->delete()) {
@@ -290,7 +257,7 @@ class GuidancePageController extends Controller
      */
     public function getTutorialFiles(Request $request)
     {
-        $fileIds = $request->get('file_ids', []);
+        $fileIds = $request->input('file_ids', []);
         $files = File::whereIn('id', $fileIds)->get();
 
         return $files;

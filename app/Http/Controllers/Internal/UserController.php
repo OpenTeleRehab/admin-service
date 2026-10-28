@@ -25,7 +25,7 @@ class UserController extends Controller
      */
     public function getByIds()
     {
-        $ids = request()->get('ids', []);
+        $ids = request()->input('ids', []);
         $users = User::whereIn('id', $ids)->get();
         return UserResource::collection($users);
     }
@@ -39,7 +39,7 @@ class UserController extends Controller
      */
     public function getByRegions(Request $request)
     {
-        $regionIds = $request->get('region_ids', []);
+        $regionIds = $request->input('region_ids', []);
         $userIds = User::whereHas('regions', function ($query) use ($regionIds) {
             $query->whereIn('id', $regionIds);
         })
@@ -59,7 +59,7 @@ class UserController extends Controller
      */
     public function getByName(Request $request)
     {
-        $name = $request->get('name');
+        $name = $request->input('name');
         $users = $users = User::where('first_name', 'like', '%' . $name . '%')
             ->orWhere('last_name', 'like', '%' . $name . '%')
             ->get();
@@ -76,7 +76,7 @@ class UserController extends Controller
      */
     public function getByType(Request $request)
     {
-        $type = $request->get('type');
+        $type = $request->input('type');
         $users = User::where('type', $type)->get();
 
         return ['success' => true, 'data' => $users];

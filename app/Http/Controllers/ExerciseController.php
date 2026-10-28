@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Models\File;
 use App\Models\User;
 use App\Models\Exercise;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Helpers\GoogleTranslateHelper;
 use App\Http\Resources\ExerciseResource;
@@ -28,38 +30,32 @@ use App\Helpers\LanguageHelper;
 class ExerciseController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/exercise",
-     *     tags={"Exercise"},
-     *     summary="Lists exercise",
-     *     operationId="exerciseList",
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/exercise',
+        tags: ['Exercise'],
+        summary: 'Lists exercise',
+        operationId: 'exerciseList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $authUser = Auth::user();
@@ -70,7 +66,7 @@ class ExerciseController extends Controller
             $query->where('share_with_phc_worker', true);
         }
 
-        $exercises = $query->paginate($request->get('page_size'));
+        $exercises = $query->paginate($request->input('page_size'));
 
         $info = [
             'current_page' => $exercises->currentPage(),
@@ -90,7 +86,7 @@ class ExerciseController extends Controller
      */
     public function store(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
 
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.exercise_create'];
@@ -106,7 +102,7 @@ class ExerciseController extends Controller
             }
         }
 
-        $copyId = $request->get('copy_id');
+        $copyId = $request->input('copy_id');
 
         if ($copyId) {
             // Clone exercise.
@@ -123,9 +119,9 @@ class ExerciseController extends Controller
 
             // Update form elements.
             $exercise->update([
-                'title' => $request->get('title'),
-                'sets' => $request->get('sets'),
-                'reps' => $request->get('reps'),
+                'title' => $request->input('title'),
+                'sets' => $request->input('sets'),
+                'reps' => $request->input('reps'),
                 'include_feedback' => $request->boolean('include_feedback'),
                 'get_pain_level' => $request->boolean('get_pain_level'),
                 'share_to_hi_library' => false,
@@ -135,7 +131,7 @@ class ExerciseController extends Controller
             ]);
 
             // CLone files.
-            $mediaFileIDs = $request->get('media_files', []);
+            $mediaFileIDs = $request->input('media_files', []);
             foreach ($mediaFileIDs as $index => $mediaFileID) {
                 $originalFile = File::findOrFail($mediaFileID);
                 $file = FileHelper::replicateFile($originalFile);
@@ -143,9 +139,9 @@ class ExerciseController extends Controller
             }
         } else {
             $exercise = Exercise::create([
-                'title' => $request->get('title'),
-                'sets' => $request->get('sets'),
-                'reps' => $request->get('reps'),
+                'title' => $request->input('title'),
+                'sets' => $request->input('sets'),
+                'reps' => $request->input('reps'),
                 'include_feedback' => $request->boolean('include_feedback'),
                 'get_pain_level' => $request->boolean('get_pain_level'),
                 'share_to_hi_library' => $request->boolean('share_to_hi_library'),
@@ -159,7 +155,7 @@ class ExerciseController extends Controller
             return ['success' => false, 'message' => 'error_message.exercise_create'];
         }
 
-        $additionalFields = json_decode($request->get('additional_fields'));
+        $additionalFields = json_decode($request->input('additional_fields'));
         foreach ($additionalFields as $index => $additionalField) {
             AdditionalField::create([
                 'field' => $additionalField->field,
@@ -172,7 +168,7 @@ class ExerciseController extends Controller
         $this->attachFiles($exercise, $request->allFiles());
 
         // Attach category to exercise.
-        $this->attachCategories($exercise, $request->get('categories'));
+        $this->attachCategories($exercise, $request->input('categories'));
 
         // Add automatic translation for Exercise.
         try {
@@ -191,19 +187,19 @@ class ExerciseController extends Controller
      */
     public function suggest(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.exercise_suggest'];
         }
 
-        $foundExercise = Exercise::find($request->get('id'));
+        $foundExercise = Exercise::find($request->input('id'));
 
         if (!$foundExercise || !$foundExercise->auto_translated || (int) $foundExercise->therapist_id === (int) $therapistId) {
             return ['success' => false, 'message' => 'error_message.exercise_suggest'];
         }
 
         $exercise = Exercise::create([
-            'title' => $request->get('title'),
+            'title' => $request->input('title'),
             'therapist_id' => $therapistId,
             'parent_id' => $foundExercise->id,
             'global' => env('APP_NAME') == 'hi',
@@ -214,7 +210,7 @@ class ExerciseController extends Controller
             return ['success' => false, 'message' => 'error_message.exercise_suggest'];
         }
 
-        $additionalFields = json_decode($request->get('additional_fields'));
+        $additionalFields = json_decode($request->input('additional_fields'));
         foreach ($additionalFields as $index => $additionalField) {
             AdditionalField::create([
                 'field' => $additionalField->field,
@@ -246,9 +242,9 @@ class ExerciseController extends Controller
      */
     public function update(Request $request, Exercise $exercise)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
 
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.exercise_update'];
@@ -259,16 +255,16 @@ class ExerciseController extends Controller
         }
 
         $exercise->fill([
-            'title' => $request->get('title'),
-            'sets' => $request->get('sets'),
-            'reps' => $request->get('reps'),
+            'title' => $request->input('title'),
+            'sets' => $request->input('sets'),
+            'reps' => $request->input('reps'),
             'include_feedback' => $request->boolean('include_feedback'),
             'get_pain_level' => $request->boolean('get_pain_level'),
             'share_to_hi_library' => $request->boolean('share_to_hi_library'),
             'share_with_phc_worker' => $request->boolean('share_with_phc_worker'),
         ]);
 
-        $additionalFields = json_decode($request->get('additional_fields'));
+        $additionalFields = json_decode($request->input('additional_fields'));
         $additionalFieldIds = [];
         $languages = Language::where('code', '<>', config('app.fallback_locale'))->get();
         $translate = new GoogleTranslateHelper();
@@ -321,12 +317,19 @@ class ExerciseController extends Controller
 
         // Remove files.
         $exerciseFileIDs = $exercise->files()->pluck('id')->toArray();
-        $mediaFiles = $request->get('media_files', '');
-        $mediaFileIDs = explode(',', $mediaFiles);
+        $mediaFiles = (string) $request->input('media_files', '');
+        $mediaFileIDs = array_values(array_filter(explode(',', $mediaFiles), fn ($id) => $id !== ''));
         $removeFileIDs = array_diff($exerciseFileIDs, $mediaFileIDs);
+
+        if (!empty($removeFileIDs)) {
+            $exercise->files()->detach($removeFileIDs);
+        }
 
         foreach ($removeFileIDs as $removeFileID) {
             $removeFile = File::find($removeFileID);
+            if (!$removeFile) {
+                continue;
+            }
             $removeFile->delete();
         }
 
@@ -343,7 +346,7 @@ class ExerciseController extends Controller
 
         // Attach category to exercise.
         ExerciseCategory::where('exercise_id', $exercise->id)->delete();
-        $this->attachCategories($exercise, $request->get('categories'));
+        $this->attachCategories($exercise, $request->input('categories'));
 
         return ['success' => true, 'message' => 'success_message.exercise_update'];
     }
@@ -365,11 +368,11 @@ class ExerciseController extends Controller
         }
 
         $parentExercise->update([
-            'title' => $request->get('title'),
+            'title' => $request->input('title'),
             'auto_translated' => false,
         ]);
 
-        $additionalFields = json_decode($request->get('additional_fields'));
+        $additionalFields = json_decode($request->input('additional_fields'));
         foreach ($additionalFields as $index => $additionalField) {
             $foundAdditionalField = AdditionalField::find($additionalField->parent_id);
             if ($foundAdditionalField) {
@@ -390,40 +393,34 @@ class ExerciseController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/library/count/by-therapist",
-     *     tags={"Exercise"},
-     *     summary="Count therapist library",
-     *     operationId="therapistLibraryCount",
-     *     @OA\Parameter(
-     *         name="therapist_id",
-     *         in="query",
-     *         description="Therapist id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Get(
+        path: '/api/library/count/by-therapist',
+        tags: ['Exercise'],
+        summary: 'Count therapist library',
+        operationId: 'therapistLibraryCount',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'therapist_id',
+                in: 'query',
+                description: 'Therapist id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public static function countTherapistLibrary(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
 
         $totalLibries = ContentHelper::countTherapistContents($therapistId);
 
@@ -434,38 +431,33 @@ class ExerciseController extends Controller
     }
 
     /**
-     * @OA\Delete (
-     *     path="/api/exercise/{id}",
-     *     tags={"Exercise"},
-     *     summary="Delete exercise",
-     *     operationId="deleteExercise",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Exercise id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
      * @param \App\Models\Exercise $exercise
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/exercise/{id}',
+        tags: ['Exercise'],
+        summary: 'Delete exercise',
+        operationId: 'deleteExercise',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Exercise id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Exercise $exercise)
     {
         if ($exercise->suggested_lang) {
@@ -478,101 +470,85 @@ class ExerciseController extends Controller
     }
 
     /**
-     * @OA\Get (
-     *     path="/api/exercise/list/by-ids",
-     *     tags={"Exercise"},
-     *     summary="Exercise list",
-     *     operationId="listExerciseByIds",
-     *     @OA\Parameter(
-     *         name="exercise_ids[]",
-     *         in="query",
-     *         description="Exercise id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
      * @param \Illuminate\Http\Request $request
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
+    #[OA\Get(
+        path: '/api/exercise/list/by-ids',
+        tags: ['Exercise'],
+        summary: 'Exercise list',
+        operationId: 'listExerciseByIds',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'exercise_ids[]',
+                in: 'query',
+                description: 'Exercise id',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByIds(Request $request)
     {
-        $exerciseIds = $request->get('exercise_ids', []);
+        $exerciseIds = $request->input('exercise_ids', []);
         $exercises = Exercise::withTrashed()->whereIn('id', $exerciseIds)->get();
         return ExerciseResource::collection($exercises);
     }
 
     /**
-     * @OA\Post (
-     *     path="/api/exercise/updateFavorite/by-therapist/{exercise}",
-     *     tags={"Exercise"},
-     *     summary="Update favorite exercise",
-     *     operationId="updateFavoriteExercise",
-     *     @OA\Parameter(
-     *         name="exercise",
-     *         in="path",
-     *         description="Exercise id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="is_favorite",
-     *         in="query",
-     *         description="Is favorite exercise",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer",
-     *              enum={0,1}
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_id",
-     *         in="query",
-     *         description="Therapist id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Exercise $exercise
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/exercise/updateFavorite/by-therapist/{exercise}',
+        tags: ['Exercise'],
+        summary: 'Update favorite exercise',
+        operationId: 'updateFavoriteExercise',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'exercise',
+                in: 'path',
+                description: 'Exercise id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'is_favorite',
+                in: 'query',
+                description: 'Is favorite exercise',
+                required: true,
+                schema: new OA\Schema(type: 'integer', enum: [0, 1]),
+            ),
+            new OA\Parameter(
+                name: 'therapist_id',
+                in: 'query',
+                description: 'Therapist id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateFavorite(Request $request, Exercise $exercise)
     {
-        $favorite = $request->get('is_favorite');
-        $therapistId = $request->get('therapist_id');
+        $favorite = $request->input('is_favorite');
+        $therapistId = $request->input('therapist_id');
 
         ContentHelper::flagFavoriteActivity($favorite, $therapistId, $exercise);
         return ['success' => true, 'message' => 'success_message.exercise_update'];
@@ -647,7 +623,7 @@ class ExerciseController extends Controller
      */
     public function getExerciseCategoriesForOpenLibrary(Request $request)
     {
-        return ExerciseCategory::where('exercise_id', $request->get('id'))->get();
+        return ExerciseCategory::where('exercise_id', $request->input('id'))->get();
     }
 
     /**
@@ -657,7 +633,7 @@ class ExerciseController extends Controller
      */
     public function getExerciseAdditionalFieldsForOpenLibrary(Request $request)
     {
-        return AdditionalField::where('exercise_id', $request->get('id'))->get();
+        return AdditionalField::where('exercise_id', $request->input('id'))->get();
     }
 
     /**
@@ -667,7 +643,7 @@ class ExerciseController extends Controller
      */
     public function getExerciseFiles(Request $request)
     {
-        $excercise = Exercise::withTrashed()->findOrFail($request->get('exercise_id'));
+        $excercise = Exercise::withTrashed()->findOrFail($request->input('exercise_id'));
         return $excercise->files()->orderBy('order')->get();
     }
 }

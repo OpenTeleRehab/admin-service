@@ -2,22 +2,22 @@
 
 namespace Tests\Browser;
 
+use PHPUnit\Framework\Attributes\Group;
 use App\Models\Clinic;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * @group ClinicTest
  * @package Tests\Browser
  */
+#[Group('ClinicTest')]
 class ClinicTest extends DuskTestCase
 {
 
     /**
-     * @group CreateClinicTest
-     *
      * @return void
      */
+    #[Group('CreateClinicTest')]
     public function testCreateClinic()
     {
         $this->browse(function (Browser $browser) {
@@ -37,10 +37,9 @@ class ClinicTest extends DuskTestCase
     }
 
     /**
-     * @group DeleteClinicTest
-     *
      * @return void
      */
+    #[Group('DeleteClinicTest')]
     public function testDeleteClinic()
     {
         $this->browse(function (Browser $browser) {

@@ -60,8 +60,8 @@ class VerifyDataAccess
         }
 
         $countryHeader = $request->header('Country');
-        $countryId = $request->get('country_id') ?? $request->get('country');
-        $clinicId = $request->get('clinic_id') ?? $request->get('clinic');
+        $countryId = $request->input('country_id') ?? $request->input('country');
+        $clinicId = $request->input('clinic_id') ?? $request->input('clinic');
 
         $deny = fn() => response()->json(['message' => 'Access denied'], 403);
 

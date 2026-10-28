@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use App\Models\Language;
@@ -15,48 +16,39 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class TranslatorController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/translator",
-     *     tags={"Translator"},
-     *     summary="Lists all translators",
-     *     operationId="translatorList",
-     *     @OA\Parameter(
-     *         name="search_value",
-     *         in="query",
-     *         description="Search value",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string",
-     *             default=" "
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/translator',
+        tags: ['Translator'],
+        summary: 'Lists all translators',
+        operationId: 'translatorList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'search_value',
+                in: 'query',
+                description: 'Search value',
+                required: false,
+                schema: new OA\Schema(type: 'string', default: ' '),
+            ),
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $data = $request->all();
@@ -73,7 +65,7 @@ class TranslatorController extends Controller
         }
 
         if (isset($data['filters'])) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $query->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -87,6 +79,10 @@ class TranslatorController extends Controller
                         $endDate->format('Y-m-d');
                         $query->whereDate('last_login', '>=', $startDate)
                             ->whereDate('last_login', '<=', $endDate);
+                    } elseif ($filterObj->columnName === 'edit_languages') {
+                        $query->whereHas('translatorLanguages', function ($query) use ($filterObj) {
+                            $query->where('languages.id', $filterObj->value);
+                        });
                     } else {
                         $query->where($filterObj->columnName, 'like', '%' .  $filterObj->value . '%');
                     }
@@ -105,56 +101,46 @@ class TranslatorController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/translator",
-     *     tags={"Translator"},
-     *     summary="Create translator",
-     *     operationId="createTranslator",
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="email",
-     *         in="query",
-     *         description="Email",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/translator',
+        tags: ['Translator'],
+        summary: 'Create translator',
+        operationId: 'createTranslator',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'email',
+                in: 'query',
+                description: 'Email',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -180,57 +166,47 @@ class TranslatorController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/translator/{id}",
-     *     tags={"Translator"},
-     *     summary="Update translator",
-     *     operationId="updateTranslator",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param int $id
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/translator/{id}',
+        tags: ['Translator'],
+        summary: 'Update translator',
+        operationId: 'updateTranslator',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, $id)
     {
         $validatedData = $request->validate([
@@ -251,47 +227,39 @@ class TranslatorController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/translator/updateStatus/{id}",
-     *     tags={"Admin"},
-     *     summary="Update translator status",
-     *     operationId="updateTranslatorStatus",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="enabled",
-     *         in="query",
-     *         description="Enable",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="boolean"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @param \App\Models\User $user
      * @return array
      */
+    #[OA\Post(
+        path: '/api/translator/updateStatus/{id}',
+        tags: ['Admin'],
+        summary: 'Update translator status',
+        operationId: 'updateTranslatorStatus',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'enabled',
+                in: 'query',
+                description: 'Enable',
+                required: true,
+                schema: new OA\Schema(type: 'boolean'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateStatus(Request $request, User $user)
     {
         try {
@@ -324,39 +292,33 @@ class TranslatorController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/translator/{id}",
-     *     tags={"Translator"},
-     *     summary="Delete translator",
-     *     operationId="DeleteTranslator",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param integer $id
      *
      * @return false|mixed|string
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/translator/{id}',
+        tags: ['Translator'],
+        summary: 'Delete translator',
+        operationId: 'DeleteTranslator',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy($id)
     {
         try {

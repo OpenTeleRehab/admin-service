@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
@@ -22,64 +23,63 @@ use Illuminate\Support\Facades\Log;
 class RegionController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/regions",
-     *     tags={"Region"},
-     *     summary="List of regions",
-     *     operationId="getRegions",
-     *     @OA\Parameter(
-     *         name="filters",
-     *         in="query",
-     *         description="Filter regions, can be JSON string or query array",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string",
-     *             example="{\"country_id\":16}"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(
-     *                 property="data",
-     *                 type="array",
-     *                 @OA\Items(
-     *                     type="object",
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="country_id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="Region Name"),
-     *                     @OA\Property(property="therapist_limit", type="integer", example=10),
-     *                     @OA\Property(property="phc_worker_limit", type="integer", example=15)
-     *                 )
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="Internal server error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Something went wrong")
-     *         )
-     *     )
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      */
+    #[OA\Get(
+        path: '/api/regions',
+        tags: ['Region'],
+        summary: 'List of regions',
+        operationId: 'getRegions',
+        parameters: [
+            new OA\Parameter(
+                name: 'filters',
+                in: 'query',
+                description: 'Filter regions, can be JSON string or query array',
+                required: false,
+                schema: new OA\Schema(type: 'string', example: '{"country_id":16}'),
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'array',
+                            items: new OA\Items(
+                                type: 'object',
+                                properties: [
+                                    new OA\Property(property: 'id', type: 'integer', example: 1),
+                                    new OA\Property(property: 'country_id', type: 'integer', example: 1),
+                                    new OA\Property(property: 'name', type: 'string', example: 'Region Name'),
+                                    new OA\Property(property: 'therapist_limit', type: 'integer', example: 10),
+                                    new OA\Property(property: 'phc_worker_limit', type: 'integer', example: 15),
+                                ],
+                            ),
+                        ),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Internal server error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function index(Request $request)
     {
-        $searchValue = $request->get('search_value');
-        $pageSize = $request->get('page_size', 99999);
-        $user = Auth::user();
-        if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
-            $query = $user->regions();
-        } elseif ($user->country_id) {
-            $query = $user->country->regions();
-        } else {
-            $query = Region::query();
-        }
+        $searchValue = $request->input('search_value');
+        $pageSize = $request->input('page_size', 99999);
+        $query = $this->scopedQuery();
 
         if ($searchValue) {
             $query->where('name', 'like', '%' . $searchValue . '%');
@@ -89,59 +89,80 @@ class RegionController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/regions",
-     *     tags={"Region"},
-     *     summary="Create a region",
-     *     operationId="createRegion",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name","therapist_limit","phc_worker_limit"},
-     *             @OA\Property(property="country_id", type="integer", description="Country ID (optional)"),
-     *             @OA\Property(property="name", type="string", description="Region name"),
-     *             @OA\Property(property="therapist_limit", type="integer", description="Therapist limit", minimum=0),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=0)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=201,
-     *         description="Region created successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="success_message.create.region")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=400,
-     *         description="Bad request",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Validation failed")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=401,
-     *         description="Authentication is required"
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="Resource not found"
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="Internal server error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Something went wrong")
-     *         )
-     *     ),
-     *     security={{"oauth2_security": {}}}
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return \Illuminate\Http\JsonResponse
      */
+    #[OA\Post(
+        path: '/api/regions',
+        tags: ['Region'],
+        summary: 'Create a region',
+        operationId: 'createRegion',
+        security: [['oauth2_security' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'therapist_limit', 'phc_worker_limit'],
+                properties: [
+                    new OA\Property(
+                        property: 'country_id',
+                        type: 'integer',
+                        description: 'Country ID (optional)',
+                    ),
+                    new OA\Property(property: 'name', type: 'string', description: 'Region name'),
+                    new OA\Property(
+                        property: 'therapist_limit',
+                        type: 'integer',
+                        description: 'Therapist limit',
+                        minimum: 0,
+                    ),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        type: 'integer',
+                        description: 'PHC worker limit',
+                        minimum: 0,
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Region created successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(
+                            property: 'message',
+                            type: 'string',
+                            example: 'success_message.create.region',
+                        ),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 400,
+                description: 'Bad request',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource not found'),
+            new OA\Response(
+                response: 500,
+                description: 'Internal server error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function store(Request $request)
     {
         $country = Auth::user()->country;
@@ -174,65 +195,113 @@ class RegionController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/regions/{id}",
-     *     tags={"Region"},
-     *     summary="Update the region",
-     *     operationId="updateRegion",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Region ID",
-     *         required=true,
-     *         @OA\Schema(type="integer", example=1)
-     *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             @OA\Property(property="name", type="string", description="Region name"),
-     *             @OA\Property(property="therapist_limit", type="integer", description="Therapist limit", minimum=0),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=0)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Region updated successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="success_message.update.region")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=400,
-     *         description="Bad request",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Validation failed")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=401,
-     *         description="Authentication is required"
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="Region not found"
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="Internal server error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Something went wrong")
-     *         )
-     *     ),
-     *     security={{"oauth2_security": {}}}
-     * )
+     * @param int $id
      *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function show($id)
+    {
+        $region = $this->scopedQuery()->findOrFail($id);
+
+        return response()->json(['success' => true, 'data' => new RegionResource($region)]);
+    }
+
+    /**
+     * Regions visible to the authenticated user.
+     */
+    private function scopedQuery()
+    {
+        $user = Auth::user();
+        if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
+            return $user->regions();
+        }
+
+        if ($user->country_id) {
+            return $user->country->regions();
+        }
+
+        return Region::query();
+    }
+
+    /**
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Region $region
      * @return \Illuminate\Http\JsonResponse
      */
+    #[OA\Put(
+        path: '/api/regions/{id}',
+        tags: ['Region'],
+        summary: 'Update the region',
+        operationId: 'updateRegion',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Region ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1),
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', description: 'Region name'),
+                    new OA\Property(
+                        property: 'therapist_limit',
+                        type: 'integer',
+                        description: 'Therapist limit',
+                        minimum: 0,
+                    ),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        type: 'integer',
+                        description: 'PHC worker limit',
+                        minimum: 0,
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Region updated successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(
+                            property: 'message',
+                            type: 'string',
+                            example: 'success_message.update.region',
+                        ),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 400,
+                description: 'Bad request',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Region not found'),
+            new OA\Response(
+                response: 500,
+                description: 'Internal server error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function update(Request $request, Region $region)
     {
         $country = Auth::user()->country;
@@ -297,60 +366,72 @@ class RegionController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/regions/{id}",
-     *     tags={"Region"},
-     *     summary="Delete region",
-     *     operationId="deleteRegion",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Region ID",
-     *         required=true,
-     *         @OA\Schema(type="integer", example=1)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Region deleted successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="success_message.delete.region")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=400,
-     *         description="Bad request",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Validation failed")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=401,
-     *         description="Authentication is required"
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="Region not found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Region not found")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=500,
-     *         description="Internal server error",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Something went wrong")
-     *         )
-     *     ),
-     *     security={{"oauth2_security": {}}}
-     * )
-     *
      * @param \App\Models\Region $region
      * @return \Illuminate\Http\JsonResponse
      */
+    #[OA\Delete(
+        path: '/api/regions/{id}',
+        tags: ['Region'],
+        summary: 'Delete region',
+        operationId: 'deleteRegion',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Region ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1),
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Region deleted successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(
+                            property: 'message',
+                            type: 'string',
+                            example: 'success_message.delete.region',
+                        ),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 400,
+                description: 'Bad request',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(
+                response: 404,
+                description: 'Region not found',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Region not found'),
+                    ],
+                ),
+            ),
+            new OA\Response(
+                response: 500,
+                description: 'Internal server error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function destroy(Region $region)
     {
         $regionId = $region->id;
@@ -449,8 +530,8 @@ class RegionController extends Controller
 
     public function getRegionByCountry(Request $request)
     {
-        $searchValue = $request->get('search_value');
-        $pageSize = $request->get('page_size');
+        $searchValue = $request->input('search_value');
+        $pageSize = $request->input('page_size');
         $query = Auth::user()->country->regions();
         if ($searchValue) {
             $query->where('name', 'like', '%' . $searchValue . '%');

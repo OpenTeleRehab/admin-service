@@ -86,7 +86,7 @@ class ApplyMfaSettings implements ShouldQueue
 
             if ($this->isDeleting) {
                 $modelData = $mfaSetting;
-                activity()->withoutLogs(function () use ($mfaSetting) {
+                activity()->withoutLogging(function () use ($mfaSetting) {
                     $mfaSetting->delete();
                 });
 
@@ -94,7 +94,7 @@ class ApplyMfaSettings implements ShouldQueue
                 activity()
                     ->causedBy($this->authUser)
                     ->performedOn($modelData)
-                    ->withProperties(['old' => $modelData])
+                    ->withChanges(['old' => $modelData])
                     ->useLog('admin_service')
                     ->event('deleted')
                     ->log('deleted');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Events\ApplyTermAndConditionAutoTranslationEvent;
 use App\Http\Resources\TermAndConditionResource;
 use App\Http\Resources\TermAndConditionIndexResource;
@@ -15,81 +16,83 @@ use Illuminate\Support\Facades\Log;
 class TermAndConditionController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/term-condition",
-     *     tags={"Term condition"},
-     *     summary="Lists all term condition",
-     *     operationId="termConditionList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
-    public function index()
+    #[OA\Get(
+        path: '/api/term-condition',
+        tags: ['Term condition'],
+        summary: 'Lists all term condition',
+        operationId: 'termConditionList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
+    public function index(Request $request)
     {
-        $termAndConditions = TermAndCondition::select('id', 'version', 'status', 'published_date')->orderBy('published_date', 'desc')->get();
+        $query = TermAndCondition::select('id', 'version', 'status', 'published_date')->orderBy('published_date', 'desc');
+
+        if ($request->has('page_size')) {
+            $termAndConditions = $query->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => TermAndConditionIndexResource::collection($termAndConditions),
+                'total' => $termAndConditions->total(),
+                'current_page' => $termAndConditions->currentPage(),
+            ];
+        }
+
+        $termAndConditions = $query->get();
 
         return ['success' => true, 'data' => TermAndConditionIndexResource::collection($termAndConditions)];
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/term-condition",
-     *     tags={"Term condition"},
-     *     summary="Create term condition",
-     *     operationId="createTermCondition",
-     *     @OA\Parameter(
-     *         name="version",
-     *         in="query",
-     *         description="Version",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/term-condition',
+        tags: ['Term condition'],
+        summary: 'Create term condition',
+        operationId: 'createTermCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'version',
+                in: 'query',
+                description: 'Version',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $termAndConditions = TermAndCondition::create([
-            'version' => $request->get('version'),
-            'content' => $request->get('content'),
+            'version' => $request->input('version'),
+            'content' => $request->input('content'),
             'status' => TermAndCondition::STATUS_DRAFT
         ]);
 
@@ -115,63 +118,53 @@ class TermAndConditionController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/term-condition/{id}",
-     *     tags={"Term condition"},
-     *     summary="Update term condition",
-     *     operationId="updateTermCondition",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="version",
-     *         in="query",
-     *         description="Version",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param string $id
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/term-condition/{id}',
+        tags: ['Term condition'],
+        summary: 'Update term condition',
+        operationId: 'updateTermCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'version',
+                in: 'query',
+                description: 'Version',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, $id)
     {
         $termAndCondition = TermAndCondition::findOrFail($id);
         $termAndCondition->fill([
-            'version' => $request->get('version'),
-            'content' => $request->get('content'),
+            'version' => $request->input('version'),
+            'content' => $request->input('content'),
             'auto_translated' => false,
         ]);
 
@@ -186,27 +179,21 @@ class TermAndConditionController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/user-term-condition",
-     *     tags={"Term condition"},
-     *     summary="Get user term condition",
-     *     operationId="getUserTermCondition",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return \App\Http\Resources\TermAndConditionResource
      */
+    #[OA\Get(
+        path: '/api/user-term-condition',
+        tags: ['Term condition'],
+        summary: 'Get user term condition',
+        operationId: 'getUserTermCondition',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getUserTermAndCondition()
     {
         $termAndCondition = TermAndCondition::where('status', TermAndCondition::STATUS_PUBLISHED)
@@ -217,38 +204,32 @@ class TermAndConditionController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/term-condition/publish/{id}",
-     *     tags={"Term condition"},
-     *     summary="Publish term condition",
-     *     operationId="publishUserTermCondition",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param string $id
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/term-condition/publish/{id}',
+        tags: ['Term condition'],
+        summary: 'Publish term condition',
+        operationId: 'publishUserTermCondition',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function publish($id)
     {
         // Update the all previous published terms to expired.
@@ -270,27 +251,21 @@ class TermAndConditionController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/page/term-condition",
-     *     tags={"Term condition"},
-     *     summary="Get term condition page",
-     *     operationId="getTermConditionPage",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return \Illuminate\View\View
      */
+    #[OA\Get(
+        path: '/api/page/term-condition',
+        tags: ['Term condition'],
+        summary: 'Get term condition page',
+        operationId: 'getTermConditionPage',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getTermAndConditionPage()
     {
         $page = TermAndCondition::where('status', TermAndCondition::STATUS_PUBLISHED)
