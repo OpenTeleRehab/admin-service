@@ -411,7 +411,7 @@ class SurveyController extends Controller
                     ->whereDate('start_date', '<=', Carbon::now())
                     ->whereDate('end_date', '>=', Carbon::now())
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::ADMIN_GROUP_COUNTRY_ADMIN:
@@ -429,7 +429,7 @@ class SurveyController extends Controller
                     ->whereDate('end_date', '>=', Carbon::now())
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $authUser->country_id)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::ADMIN_GROUP_REGIONAL_ADMIN:
@@ -449,7 +449,7 @@ class SurveyController extends Controller
                     ->where('surveys.status', Survey::STATUS_PUBLISHED)
                     ->whereJsonContains('country', $authUser->country_id)
                     ->whereRaw('JSON_OVERLAPS(region, ?)', [json_encode($userRegionIds)])
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::ADMIN_GROUP_CLINIC_ADMIN:
@@ -470,7 +470,7 @@ class SurveyController extends Controller
                     ->whereJsonContains('region', $authUser->region_id)
                     ->whereJsonContains('province', $authUser->clinic->province_id)
                     ->whereJsonContains('clinic', $authUser->clinic_id)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::ADMIN_GROUP_PHC_SERVICE_ADMIN:
@@ -491,7 +491,7 @@ class SurveyController extends Controller
                     ->whereJsonContains('region', $authUser->region_id)
                     ->whereJsonContains('province', $authUser->phcService->province_id)
                     ->whereJsonContains('phc_service', $authUser->phc_service_id)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::GROUP_THERAPIST:
@@ -512,7 +512,7 @@ class SurveyController extends Controller
                     ->whereJsonContains('region', $authUser->region_id)
                     ->whereJsonContains('province', $authUser->province_id)
                     ->whereJsonContains('clinic', $authUser->clinic_id)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::GROUP_PHC_WORKER:
@@ -533,7 +533,7 @@ class SurveyController extends Controller
                     ->whereJsonContains('region', $authUser->region_id)
                     ->whereJsonContains('province', $authUser->province_id)
                     ->whereJsonContains('phc_service', $authUser->phc_service_id)
-                    ->select('surveys.*')
+                    ->select('surveys.*', 'user_surveys.skipped_at')
                     ->get();
                 break;
             case User::GROUP_PATIENT:
@@ -559,7 +559,7 @@ class SurveyController extends Controller
                         $query->where('surveys.include_at_the_start', 1)
                             ->orWhere('surveys.include_at_the_end', 1);
                     })
-                    ->select('surveys.*');
+                    ->select('surveys.*', 'user_surveys.skipped_at');
 
                 $generalSurveyQuery = Survey::where('role', $type)
                     ->leftJoin('user_surveys', function ($join) use ($request, $authUser) {
@@ -579,7 +579,17 @@ class SurveyController extends Controller
                     ->whereJsonContains('country', $authUser->country_id)
                     ->whereJsonContains('region', $authUser->region_id)
                     ->whereJsonContains('province', $authUser->province_id)
-                    ->select('surveys.*');
+                    // Start / end surveys come from the treatment query, joined per plan and phase: joined here on the
+                    // user only, another phase's row would list one already answered, with that row's skipped_at
+                    ->where(function ($query) {
+                        $query->whereNull('surveys.include_at_the_start')
+                            ->orWhere('surveys.include_at_the_start', 0);
+                    })
+                    ->where(function ($query) {
+                        $query->whereNull('surveys.include_at_the_end')
+                            ->orWhere('surveys.include_at_the_end', 0);
+                    })
+                    ->select('surveys.*', 'user_surveys.skipped_at');
 
                 if ($authUser->phc_worker_id) {
                     $treatmentSurveyQuery->whereJsonContains('phc_service', $authUser->phc_service_id);
