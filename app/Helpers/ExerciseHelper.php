@@ -17,9 +17,9 @@ class ExerciseHelper
      */
     public static function generateFilterQuery(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         $query = Exercise::select('exercises.*')->where('exercises.parent_id', null);
-        $filter = json_decode($request->get('filter'), true);
+        $filter = json_decode($request->input('filter'), true);
 
         if (!empty($filter['favorites_only'])) {
             $query->join('favorite_activities_therapists', function ($join) use ($therapistId) {
@@ -51,11 +51,12 @@ class ExerciseHelper
 
         if (!empty($filter['search_value'])) {
             $locale = App::getLocale();
-            $query->whereRaw("JSON_EXTRACT(LOWER(title), \"$.$locale\") LIKE ?", ['%' . strtolower($filter['search_value']) . '%']);
+            $fallbackLocale = config('app.fallback_locale');
+            $query->whereRaw("LOWER(COALESCE(NULLIF(title->>'$.$locale', ''), title->>'$.$fallbackLocale')) LIKE ?", ['%' . strtolower($filter['search_value']) . '%']);
         }
 
-        if ($request->get('categories')) {
-            $categories = $request->get('categories');
+        if ($request->input('categories')) {
+            $categories = $request->input('categories');
             foreach ($categories as $category) {
                 $query->whereHas('categories', function ($query) use ($category) {
                     $query->where('categories.id', $category);

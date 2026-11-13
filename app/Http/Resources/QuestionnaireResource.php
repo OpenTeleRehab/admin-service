@@ -23,7 +23,7 @@ class QuestionnaireResource extends JsonResource
             'questions' => QuestionResource::collection($this->questions),
             'categories' => $this->categories ? $this->categories->pluck('id') : [],
             'therapist_id' => $this->therapist_id,
-            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->get('therapist_id')),
+            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->input('therapist_id')),
             'global' => $this->global,
             'auto_translated' => $this->auto_translated,
             'parent_id' => $this->parent_id,

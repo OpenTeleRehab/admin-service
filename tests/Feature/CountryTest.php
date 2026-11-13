@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use App\Models\Language;
 use App\Models\Country;
@@ -9,10 +10,9 @@ use App\Models\Country;
 class CountryTest extends TestCase
 {
     /**
-     * @group FeatureListCountryTest
-     *
      * @return void
      */
+    #[Group('FeatureListCountryTest')]
     public function testListCountry()
     {
         $globalAdmin = $this->getGlobalAdmin();
@@ -21,10 +21,9 @@ class CountryTest extends TestCase
     }
 
     /**
-     * @group FeatureCreateCountryTest
-     *
      * @return void
      */
+    #[Group('FeatureCreateCountryTest')]
     public function testCreateCountry()
     {
         $globalAdmin = $this->getGlobalAdmin();
@@ -43,10 +42,9 @@ class CountryTest extends TestCase
     }
 
     /**
-     * @group FeatureEditCountryTest
-     *
      * @return void
      */
+    #[Group('FeatureEditCountryTest')]
     public function testEditCountry()
     {
         $country = Country::factory()->create();

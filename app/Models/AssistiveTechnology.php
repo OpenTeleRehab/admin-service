@@ -5,8 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Http;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Translatable\HasTranslations;
 
 class AssistiveTechnology extends Model
@@ -29,14 +29,14 @@ class AssistiveTechnology extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'created_at', 'updated_at']);
     }
 

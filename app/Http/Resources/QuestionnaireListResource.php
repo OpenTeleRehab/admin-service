@@ -26,9 +26,11 @@ class QuestionnaireListResource extends JsonResource
             ],
             'share_to_hi_library' => $this->share_to_hi_library,
             'therapist_id' => $this->therapist_id,
-            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->get('therapist_id')),
+            'is_favorite' => ContentHelper::getFavoriteActivity($this, $request->input('therapist_id')),
             'auto_translated' => $this->auto_translated,
             'children' => $this->children->count(),
+            'include_at_the_start' => $this->include_at_the_start,
+            'include_at_the_end' => $this->include_at_the_end,
         ];
     }
 }

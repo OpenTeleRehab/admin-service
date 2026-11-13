@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Http\Resources\ProfessionResource;
 use App\Models\Forwarder;
 use App\Models\Profession;
@@ -13,43 +14,37 @@ use Illuminate\Support\Facades\Http;
 class ProfessionController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/profession",
-     *     tags={"Profession"},
-     *     summary="Lists all profession",
-     *     operationId="professionList",
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/profession',
+        tags: ['Profession'],
+        summary: 'Lists all profession',
+        operationId: 'professionList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $authUser = Auth::user();
-        $countryId = $request->get('country_id') ?? $authUser->country_id;
-        $type = $request->get('type');
+        $countryId = $request->input('country_id') ?? $authUser->country_id;
+        $type = $request->input('type');
         $typeFilter = null;
 
         if (in_array($authUser->type, [User::ADMIN_GROUP_CLINIC_ADMIN, User::GROUP_THERAPIST])) {
@@ -70,47 +65,51 @@ class ProfessionController extends Controller
             $query->where('type', $typeFilter);
         }
 
+        if ($request->filled('page_size')) {
+            $professions = $query->paginate($request->integer('page_size'));
+            return [
+                'success' => true,
+                'data' => ProfessionResource::collection($professions),
+                'total' => $professions->total(),
+                'current_page' => $professions->currentPage(),
+            ];
+        }
+
         $professions = $query->get();
         return ['success' => true, 'data' => ProfessionResource::collection($professions)];
     }
 
 
     /**
-     * @OA\Get(
-     *     path="/api/profession",
-     *     tags={"Profession"},
-     *     summary="Lists all profession",
-     *     operationId="professionList",
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      */
+    #[OA\Get(
+        path: '/api/profession/list',
+        tags: ['Profession'],
+        summary: 'Lists professions with pagination',
+        operationId: 'professionPaginatedList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getList(Request $request)
     {
-        $countryId = $request->get('country_id');
-        $pageSize = $request->get('page_size', 60);
-        $search = $request->get('search', '');
+        $countryId = $request->input('country_id');
+        $pageSize = $request->input('page_size', 60);
+        $search = $request->input('search', '');
 
         $query = Profession::query();
 
@@ -119,7 +118,7 @@ class ProfessionController extends Controller
         }
 
         if ($request->has('filters')) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $query->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -142,43 +141,37 @@ class ProfessionController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/profession",
-     *     tags={"Profession"},
-     *     summary="Create profession",
-     *     operationId="createProfession",
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/profession',
+        tags: ['Profession'],
+        summary: 'Create profession',
+        operationId: 'createProfession',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $countryId = Auth::user()->country_id;
-        $name = $request->get('name');
-        $type = $request->get('type');
+        $name = $request->input('name');
+        $type = $request->input('type');
         $existedProfession = Profession::where('country_id', $countryId)
             ->where('name', $name)
             ->count();
@@ -197,53 +190,45 @@ class ProfessionController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/profession/{id}",
-     *     tags={"Profession"},
-     *     summary="Update profession",
-     *     operationId="updateProfession",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Profession $profession
      *
      * @return array|void
      */
+    #[OA\Put(
+        path: '/api/profession/{id}',
+        tags: ['Profession'],
+        summary: 'Update profession',
+        operationId: 'updateProfession',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Profession $profession)
     {
         $countryId = Auth::user()->country_id;
-        $name = $request->get('name');
-        $type = $request->get('type');
+        $name = $request->input('name');
+        $type = $request->input('type');
         $existedProfession = Profession::where('id', '<>', $profession->id)
             ->where('country_id', $countryId)
             ->where('name', $name)
@@ -263,39 +248,33 @@ class ProfessionController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/profession/{id}",
-     *     tags={"Profession"},
-     *     summary="Delete profession",
-     *     operationId="deleteProfession",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Profession $profession
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/profession/{id}',
+        tags: ['Profession'],
+        summary: 'Delete profession',
+        operationId: 'deleteProfession',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Profession $profession)
     {
         $isUsed = false;

@@ -15,7 +15,7 @@ class SurveyResource extends JsonResource
      */
     public function toArray($request)
     {
-        $language = Language::find($request->get('lang'));
+        $language = Language::find($request->input('lang'));
         if ($language && $this->questionnaire) {
             $this->questionnaire->setLocale($language->code);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use App\Models\EducationMaterial;
@@ -18,57 +19,46 @@ use Illuminate\Validation\Rule;
 class AdminController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/admin",
-     *     tags={"Admin"},
-     *     summary="Lists all users",
-     *     operationId="userList",
-     *     @OA\Parameter(
-     *         name="search_value",
-     *         in="query",
-     *         description="Search value",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="string",
-     *             default=" "
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="admin_type",
-     *         in="query",
-     *         description="Admin type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/admin',
+        tags: ['Admin'],
+        summary: 'Lists all users',
+        operationId: 'userList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'search_value',
+                in: 'query',
+                description: 'Search value',
+                required: false,
+                schema: new OA\Schema(type: 'string', default: ' '),
+            ),
+            new OA\Parameter(
+                name: 'admin_type',
+                in: 'query',
+                description: 'Admin type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $data = $request->all();
@@ -100,7 +90,7 @@ class AdminController extends Controller
             $query->where('users.region_id', $authUser->region_id);
         }
         if (isset($data['filters'])) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $query->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -143,83 +133,67 @@ class AdminController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/admin",
-     *     tags={"Admin"},
-     *     summary="Create user",
-     *     operationId="createUser",
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="Type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="email",
-     *         in="query",
-     *         description="Email",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/admin',
+        tags: ['Admin'],
+        summary: 'Create user',
+        operationId: 'createUser',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'Type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'email',
+                in: 'query',
+                description: 'Email',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $creatorRole = Auth::user()->type;
@@ -351,84 +325,68 @@ class AdminController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/admin/{id}",
-     *     tags={"Admin"},
-     *     summary="Update user",
-     *     operationId="updateUser",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="first_name",
-     *         in="query",
-     *         description="First name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="last_name",
-     *         in="query",
-     *         description="Last name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="Type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="country_id",
-     *         in="query",
-     *         description="Country id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="clinic_id",
-     *         in="query",
-     *         description="Clinic id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param int $id
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/admin/{id}',
+        tags: ['Admin'],
+        summary: 'Update user',
+        operationId: 'updateUser',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'first_name',
+                in: 'query',
+                description: 'First name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'last_name',
+                in: 'query',
+                description: 'Last name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'Type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'country_id',
+                in: 'query',
+                description: 'Country id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'clinic_id',
+                in: 'query',
+                description: 'Clinic id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, $id)
     {
         $creatorRole = Auth::user()->type;
@@ -539,47 +497,39 @@ class AdminController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/admin/updateStatus/{id}",
-     *     tags={"Admin"},
-     *     summary="Update user status",
-     *     operationId="updateUserStatus",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="enabled",
-     *         in="query",
-     *         description="Enable",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="boolean"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @param \App\Models\User $user
      * @return array
      */
+    #[OA\Post(
+        path: '/api/admin/updateStatus/{id}',
+        tags: ['Admin'],
+        summary: 'Update user status',
+        operationId: 'updateUserStatus',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'enabled',
+                in: 'query',
+                description: 'Enable',
+                required: true,
+                schema: new OA\Schema(type: 'boolean'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateStatus(Request $request, User $user)
     {
         try {
@@ -610,39 +560,33 @@ class AdminController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/admin/{id}",
-     *     tags={"Admin"},
-     *     summary="Delete user",
-     *     operationId="DeleteUser",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param integer $id
      *
      * @return false|mixed|string
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/admin/{id}',
+        tags: ['Admin'],
+        summary: 'Delete user',
+        operationId: 'DeleteUser',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy($id)
     {
         try {
@@ -740,50 +684,42 @@ class AdminController extends Controller
     }
 
     /**
-     * @OA\Post (
-     *     path="/api/library/delete/by-therapist",
-     *     tags={"Exercise"},
-     *     summary="Library delete by therapist",
-     *     operationId="deleteLibraryByTherapist",
-     *     @OA\Parameter(
-     *         name="therapist_id",
-     *         in="query",
-     *         description="Therapist id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="hard_delete",
-     *         in="query",
-     *         description="Hard delete",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="boolean"
-     *         )
-     *      ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Post(
+        path: '/api/library/delete/by-therapist',
+        tags: ['Exercise'],
+        summary: 'Library delete by therapist',
+        operationId: 'deleteLibraryByTherapist',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'therapist_id',
+                in: 'query',
+                description: 'Therapist id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'hard_delete',
+                in: 'query',
+                description: 'Hard delete',
+                required: true,
+                schema: new OA\Schema(type: 'boolean'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function deleteLibraryByTherapist(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
-        $hardDelete = $request->get('hard_delete');
+        $therapistId = $request->input('therapist_id');
+        $hardDelete = $request->input('hard_delete');
 
         if ($hardDelete) {
             Exercise::where('therapist_id', $therapistId)->forceDelete();

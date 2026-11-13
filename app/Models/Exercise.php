@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\App;
 use Spatie\Translatable\HasTranslations;
 use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Illuminate\Support\Facades\Auth;
 use App\Models\ExtendActivity;
 
@@ -58,14 +58,14 @@ class Exercise extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'auto_translated', 'parent_id', 'exercise_id', 'global', 'suggested_lang', 'created_at', 'updated_at', 'deleted_at']);
     }
 
@@ -97,9 +97,10 @@ class Exercise extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(Activity $activity)
+    public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $user = Auth::user();
         if ($user->type === User::GROUP_THERAPIST) {

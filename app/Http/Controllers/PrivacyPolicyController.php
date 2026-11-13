@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Events\ApplyPrivacyPolicyAutoTranslationEvent;
 use App\Http\Resources\PrivacyPolicyResource;
 use App\Http\Resources\PrivacyPolicyIndexResource;
@@ -17,81 +18,83 @@ use Illuminate\Support\Facades\Log;
 class PrivacyPolicyController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/privacy-policy",
-     *     tags={"Privacy Policy"},
-     *     summary="Lists all privacy policy",
-     *     operationId="PrivacyPolicyList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
-    public function index()
+    #[OA\Get(
+        path: '/api/privacy-policy',
+        tags: ['Privacy Policy'],
+        summary: 'Lists all privacy policy',
+        operationId: 'PrivacyPolicyList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
+    public function index(Request $request)
     {
-        $privacyPolicies = PrivacyPolicy::select('id', 'version', 'status', 'published_date')->get();
+        $query = PrivacyPolicy::select('id', 'version', 'status', 'published_date');
+
+        if ($request->has('page_size')) {
+            $privacyPolicies = $query->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => PrivacyPolicyIndexResource::collection($privacyPolicies),
+                'total' => $privacyPolicies->total(),
+                'current_page' => $privacyPolicies->currentPage(),
+            ];
+        }
+
+        $privacyPolicies = $query->get();
 
         return ['success' => true, 'data' => PrivacyPolicyIndexResource::collection($privacyPolicies)];
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/privacy-policy",
-     *     tags={"Privacy Policy"},
-     *     summary="Create privacy policy",
-     *     operationId="CreatePrivacyPolicy",
-     *     @OA\Parameter(
-     *         name="version",
-     *         in="query",
-     *         description="Version",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/privacy-policy',
+        tags: ['Privacy Policy'],
+        summary: 'Create privacy policy',
+        operationId: 'CreatePrivacyPolicy',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'version',
+                in: 'query',
+                description: 'Version',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
         $privacyPolicy = PrivacyPolicy::create([
-            'version' => $request->get('version'),
-            'content' => $request->get('content'),
+            'version' => $request->input('version'),
+            'content' => $request->input('content'),
             'status' => PrivacyPolicy::STATUS_DRAFT
         ]);
 
@@ -117,63 +120,53 @@ class PrivacyPolicyController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/privacy-policy/{id}",
-     *     tags={"Privacy Policy"},
-     *     summary="Update privacy policy",
-     *     operationId="UpdatePrivacyPolicy",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="version",
-     *         in="query",
-     *         description="Version",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="content",
-     *         in="query",
-     *         description="Content",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param string $id
      *
      * @return array
      */
+    #[OA\Put(
+        path: '/api/privacy-policy/{id}',
+        tags: ['Privacy Policy'],
+        summary: 'Update privacy policy',
+        operationId: 'UpdatePrivacyPolicy',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'version',
+                in: 'query',
+                description: 'Version',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'content',
+                in: 'query',
+                description: 'Content',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, $id)
     {
         $privacyPolicy = PrivacyPolicy::findOrFail($id);
         $privacyPolicy->fill([
-            'version' => $request->get('version'),
-            'content' => $request->get('content'),
+            'version' => $request->input('version'),
+            'content' => $request->input('content'),
         ]);
 
         // Remove auto translation flag.
@@ -187,27 +180,21 @@ class PrivacyPolicyController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/user-privacy-policy",
-     *     tags={"Privacy Policy"},
-     *     summary="Get user privacy policy",
-     *     operationId="getUserPrivacyPolicy",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return \App\Http\Resources\TermAndConditionResource
      */
+    #[OA\Get(
+        path: '/api/user-privacy-policy',
+        tags: ['Privacy Policy'],
+        summary: 'Get user privacy policy',
+        operationId: 'getUserPrivacyPolicy',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getUserPrivacyPolicy()
     {
         $privacyPolicy = PrivacyPolicy::where('status', TermAndCondition::STATUS_PUBLISHED)
@@ -218,38 +205,32 @@ class PrivacyPolicyController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/privacy-policy/publish/{id}",
-     *     tags={"Privacy Policy"},
-     *     summary="Publish privacy policy",
-     *     operationId="publishPrivacyPolicy",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param string $id
      *
      * @return array
      */
+    #[OA\Post(
+        path: '/api/privacy-policy/publish/{id}',
+        tags: ['Privacy Policy'],
+        summary: 'Publish privacy policy',
+        operationId: 'publishPrivacyPolicy',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function publish($id)
     {
         // Update the all previous published terms to expired.
@@ -271,27 +252,21 @@ class PrivacyPolicyController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/page/privacy",
-     *     tags={"Privacy Policy"},
-     *     summary="Getprivacy page",
-     *     operationId="getPrivacyPage",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return \Illuminate\View\View
      */
+    #[OA\Get(
+        path: '/api/page/privacy',
+        tags: ['Privacy Policy'],
+        summary: 'Getprivacy page',
+        operationId: 'getPrivacyPage',
+        security: [['oauth2_security' => []]],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getPrivacyPage()
     {
         $page = PrivacyPolicy::where('status', PrivacyPolicy::STATUS_PUBLISHED)

@@ -18,7 +18,7 @@ class PhcServiceController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $phcServiceIds = $request->get('ids', []);
+        $phcServiceIds = $request->input('ids', []);
         $phcServices = PhcService::whereIn('id', $phcServiceIds)->select('id', 'name')->get();
         return ['success' => true, 'data' => $phcServices];
     }

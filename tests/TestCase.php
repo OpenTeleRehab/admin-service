@@ -40,7 +40,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return User
      */
-    public function getCountryAdmin(string $email = null): User
+    public function getCountryAdmin(?string $email = null): User
     {
         return User::where('email', 'country-admin@we.co')->first();
     }

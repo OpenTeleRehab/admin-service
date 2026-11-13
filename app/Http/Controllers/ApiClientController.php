@@ -9,8 +9,18 @@ use Illuminate\Support\Str;
 
 class ApiClientController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        if ($request->has('page_size')) {
+            $apiClients = ApiClient::paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+
+            return response()->json([
+                'data' => $apiClients->items(),
+                'total' => $apiClients->total(),
+                'current_page' => $apiClients->currentPage(),
+            ]);
+        }
+
         $apiClients = ApiClient::all();
 
         return response()->json(['data' => $apiClients]);
@@ -39,6 +49,11 @@ class ApiClientController extends Controller
             ],
             'message' => 'api_client.create.success'
         ], 201);
+    }
+
+    public function show(ApiClient $apiClient)
+    {
+        return response()->json(['data' => $apiClient]);
     }
 
     public function update(Request $request, ApiClient $apiClient)

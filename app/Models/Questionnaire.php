@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\App;
 use Spatie\Translatable\HasTranslations;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use App\Models\ExtendActivity;
 
 class Questionnaire extends Model
@@ -34,14 +34,14 @@ class Questionnaire extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'global', 'questionnaire_id', 'auto_translated', 'parent_id', 'suggested_lang', 'is_survey', 'is_used', 'created_at', 'updated_at', 'deleted_at']);
     }
 
@@ -49,9 +49,10 @@ class Questionnaire extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(Activity $activity)
+    public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $user = Auth::user();
         if ($user->type === User::GROUP_THERAPIST) {

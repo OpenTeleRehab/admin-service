@@ -90,7 +90,7 @@ class MfaSettingService
         if ($isDeleting) {
             activity()->causedBy($authUser)
                 ->performedOn($mfaSetting)
-                ->withProperties(['old' => $mfaSetting])
+                ->withChanges(['old' => $mfaSetting])
                 ->useLog('admin_service')
                 ->event('deleted')
                 ->log('deleted');

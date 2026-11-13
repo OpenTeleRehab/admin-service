@@ -51,7 +51,7 @@ class NotificationController extends Controller
 
         $clinicId = $request->integer('clinic_id');
         $therapistId = $request->integer('therapist_id');
-        $status = $request->get('status');
+        $status = $request->input('status');
 
         $accessToken = Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE);
 

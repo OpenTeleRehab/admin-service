@@ -19,8 +19,18 @@ class AssistiveTechnologyController extends Controller
      *
      * @return array
      */
-    public function index()
+    public function index(Request $request)
     {
+        if ($request->has('page_size')) {
+            $assistiveTechnologies = AssistiveTechnology::query()->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => AssistiveTechnologyListResource::collection($assistiveTechnologies),
+                'total' => $assistiveTechnologies->total(),
+                'current_page' => $assistiveTechnologies->currentPage(),
+            ];
+        }
+
         return ['success' => true, 'data' => AssistiveTechnologyListResource::collection(AssistiveTechnology::all())];
     }
 
@@ -33,9 +43,9 @@ class AssistiveTechnologyController extends Controller
      */
     public function store(Request $request)
     {
-        $existing = AssistiveTechnology::where('code', $request->get('code'))->count();
+        $existing = AssistiveTechnology::where('code', $request->input('code'))->count();
         $deletedExisting = AssistiveTechnology::onlyTrashed()
-            ->where('code', $request->get('code'))
+            ->where('code', $request->input('code'))
             ->exists();
         $file = null;
 
@@ -52,9 +62,9 @@ class AssistiveTechnologyController extends Controller
         }
 
         $assistive_technology = AssistiveTechnology::create([
-            'code' => $request->get('code'),
-            'name' => $request->get('name'),
-            'description' => $request->get('description'),
+            'code' => $request->input('code'),
+            'name' => $request->input('name'),
+            'description' => $request->input('description'),
             'file_id' => $file ? $file->id : null,
         ]);
 
@@ -98,13 +108,13 @@ class AssistiveTechnologyController extends Controller
      */
     public function update(Request $request, AssistiveTechnology $assistiveTechnology)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $existing = AssistiveTechnology::where('id', '<>', $assistiveTechnology->id)
-            ->where('code', $request->get('code'))
+            ->where('code', $request->input('code'))
             ->count();
         $deletedExisting = AssistiveTechnology::onlyTrashed()
-            ->where('code', $request->get('code'))
+            ->where('code', $request->input('code'))
             ->exists();
 
         if ($existing) {
@@ -131,9 +141,9 @@ class AssistiveTechnologyController extends Controller
         }
 
         $assistiveTechnology->fill([
-            'code' => $request->get('code'),
-            'name' => $request->get('name'),
-            'description' => $request->get('description'),
+            'code' => $request->input('code'),
+            'name' => $request->input('name'),
+            'description' => $request->input('description'),
             'file_id' => $file_id,
         ]);
 

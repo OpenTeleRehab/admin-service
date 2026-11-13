@@ -6,7 +6,9 @@ use App\Models\File;
 use \Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Facades\Image;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\ImageManager;
 use Spatie\PdfToImage\Pdf;
 use ProtoneMedia\LaravelFFMpeg\Support\FFMpeg;
 
@@ -92,9 +94,11 @@ class FileHelper
         }
 
         if (str_contains($file->content_type, 'image')) {
-            Image::make($destinationPath)
+            $driver = config('image.driver') === 'gd' ? GdDriver::class : ImagickDriver::class;
+            ImageManager::usingDriver($driver)
+                ->decodePath($destinationPath)
                 ->resize(320, 240)
-                ->save($thumbnailFileFullPath);
+                ->save($thumbnailFileFullPath, quality: 90);
             return $thumbnailFile;
         } elseif ($file->content_type === 'video/mp4') {
             FFMpeg::open($file->path)

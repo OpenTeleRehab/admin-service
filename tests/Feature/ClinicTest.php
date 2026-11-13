@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class ClinicTest extends TestCase
 {
     /**
-     * @group FeatureListClinicTest
-     *
      * @return void
      */
+    #[Group('FeatureListClinicTest')]
     public function testListClinic()
     {
         $globalAdmin = $this->getCountryAdmin();
@@ -19,10 +19,9 @@ class ClinicTest extends TestCase
     }
 
     /**
-     * @group FeatureCreateClinicTest
-     *
      * @return void
      */
+    #[Group('FeatureCreateClinicTest')]
     public function testCreateClinic()
     {
         $countryAdmin = $this->getCountryAdmin();

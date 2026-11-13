@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use OpenApi\Attributes as OA;
 use App\Http\Resources\InternationalClassificationDiseaseResource;
 use App\Models\Forwarder;
 use App\Models\InternationalClassificationDisease;
@@ -12,82 +13,81 @@ use Illuminate\Support\Facades\Http;
 class InternationalClassificationDiseaseController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/disease",
-     *     tags={"International Classification Disease"},
-     *     summary="Lists all diseases",
-     *     operationId="diseaseList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Get(
+        path: '/api/disease',
+        tags: ['International Classification Disease'],
+        summary: 'Lists all diseases',
+        operationId: 'diseaseList',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
+        if ($request->has('page_size')) {
+            $internationalClassificationDiseases = InternationalClassificationDisease::paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => InternationalClassificationDiseaseResource::collection($internationalClassificationDiseases),
+                'total' => $internationalClassificationDiseases->total(),
+                'current_page' => $internationalClassificationDiseases->currentPage(),
+            ];
+        }
+
         $internationalClassificationDiseases = InternationalClassificationDisease::all();
         return ['success' => true, 'data' => InternationalClassificationDiseaseResource::collection($internationalClassificationDiseases)];
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/disease",
-     *     tags={"International Classification Disease"},
-     *     summary="Create disease",
-     *     operationId="createDisease",
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="query",
-     *         description="Language id (English is the default language when create)",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer",
-     *             enum={1}
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array|void
      */
+    #[OA\Post(
+        path: '/api/disease',
+        tags: ['International Classification Disease'],
+        summary: 'Create disease',
+        operationId: 'createDisease',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'query',
+                description: 'Language id (English is the default language when create)',
+                required: true,
+                schema: new OA\Schema(type: 'integer', enum: [1]),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
-        $name = $request->get('name');
-        $lang = Language::find($request->get('lang'));
+        $name = $request->input('name');
+        $lang = Language::find($request->input('lang'));
         $existedDisease = InternationalClassificationDisease::where('name->'.strtolower($lang->code), '=', $name)->count();
 
         if ($existedDisease) {
@@ -112,61 +112,51 @@ class InternationalClassificationDiseaseController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/disease/{id}",
-     *     tags={"International Classification Disease"},
-     *     summary="Update disease",
-     *     operationId="UpdateDisease",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="name",
-     *         in="query",
-     *         description="Name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="query",
-     *         description="Language id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\InternationalClassificationDisease $disease
      *
      * @return array|void
      */
+    #[OA\Put(
+        path: '/api/disease/{id}',
+        tags: ['International Classification Disease'],
+        summary: 'Update disease',
+        operationId: 'UpdateDisease',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'name',
+                in: 'query',
+                description: 'Name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'query',
+                description: 'Language id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, InternationalClassificationDisease $disease)
     {
-        $name = $request->get('name');
-        $lang = Language::find($request->get('lang'));
+        $name = $request->input('name');
+        $lang = Language::find($request->input('lang'));
         $existedDisease = InternationalClassificationDisease::where('id', '<>', $disease->id)
             ->where('name->'.strtolower($lang->code), '=', $name)
             ->count();
@@ -183,39 +173,33 @@ class InternationalClassificationDiseaseController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/disease/{id}",
-     *     tags={"International Classification Disease"},
-     *     summary="Delete disease",
-     *     operationId="deleteDisease",
-     *      @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\InternationalClassificationDisease $disease
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Delete(
+        path: '/api/disease/{id}',
+        tags: ['International Classification Disease'],
+        summary: 'Delete disease',
+        operationId: 'deleteDisease',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(InternationalClassificationDisease $disease)
     {
         $isUsed = false;
@@ -236,40 +220,34 @@ class InternationalClassificationDiseaseController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/disease/get-name/by-id",
-     *     tags={"International Classification Disease"},
-     *     summary="Disease name",
-     *     operationId="getDiseaseNameById",
-     *      @OA\Parameter(
-     *         name="disease_id",
-     *         in="query",
-     *         description="Disease id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return int
      */
+    #[OA\Get(
+        path: '/api/disease/get-name/by-id',
+        tags: ['International Classification Disease'],
+        summary: 'Disease name',
+        operationId: 'getDiseaseNameById',
+        security: [['oauth2_security' => []]],
+        parameters: [
+            new OA\Parameter(
+                name: 'disease_id',
+                in: 'query',
+                description: 'Disease id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getDiseaseNameById(Request $request)
     {
-        $id = $request->get('disease_id');
+        $id = $request->input('disease_id');
         $disease = InternationalClassificationDisease::where('id', $id)->first();
 
         return $disease ? $disease->name : '';

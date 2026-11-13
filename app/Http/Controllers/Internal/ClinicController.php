@@ -18,7 +18,7 @@ class ClinicController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $clinicIds = $request->get('ids', []);
+        $clinicIds = $request->input('ids', []);
         $clinics = Clinic::whereIn('id', $clinicIds)->select('id', 'name')->get();
         return ['success' => true, 'data' => $clinics];
     }

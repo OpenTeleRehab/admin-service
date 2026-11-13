@@ -34,8 +34,8 @@ class ColorSchemeController extends Controller
      */
     public function store(Request $request)
     {
-        $primaryColor = $request->get('primary_color');
-        $secondaryColor = $request->get('secondary_color');
+        $primaryColor = $request->input('primary_color');
+        $secondaryColor = $request->input('secondary_color');
         $data = ColorScheme::first();
 
         if ($data) {
