@@ -95,6 +95,26 @@ class VerifyDataAccess
             }
         }
 
+        // Admin user targeted by the route (admin/{admin}, admin/updateStatus/{user}, ...) must be in the user's country or region
+        $targetUser = $request->route('admin') ?? $request->route('user');
+        if ($targetUser && !$targetUser instanceof User) {
+            $targetUser = User::find($targetUser);
+        }
+
+        if ($targetUser) {
+            if ((int) $targetUser->country_id !== (int) $user->country_id) {
+                return $deny();
+            }
+
+            // the targeted user must also be in one of their regions
+            if (
+                $user->type === User::ADMIN_GROUP_REGIONAL_ADMIN &&
+                !$user->regions()->where('regions.id', $targetUser->region_id)->exists()
+            ) {
+                return $deny();
+            }
+        }
+
         // Country header check (normalize case)
         if ($countryHeader) {
             $country = Country::where('iso_code', $countryHeader)->first();
