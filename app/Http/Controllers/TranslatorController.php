@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use OpenApi\Spec as OA;
 
@@ -378,7 +380,23 @@ class TranslatorController extends Controller
                     $isCanSetPassword = true;
                     $isCanAssignUserToGroup = self::assignUserToGroup($token, $createdUserUrl, $userGroup);
                     if ($isCanSetPassword && $isCanAssignUserToGroup) {
-                        self::sendEmailToNewUser($userKeycloakUuid);
+                        $federatedDomains = array_map(fn($d) => strtolower(trim($d)), explode(',', env('FEDERATED_DOMAINS', '')));
+                        $email = strtolower($user->email);
+
+                        if (Str::endsWith($email, $federatedDomains)) {
+                            $emailSendingData = [
+                                'subject' => 'Welcome to OpenTeleRehab',
+                                'name' => $user->last_name . ' ' . $user->first_name,
+                                'link' => env('REACT_APP_BASE_URL')
+                            ];
+
+                            Mail::send('federatedUser.mail', $emailSendingData, function ($message) use ($user, $emailSendingData) {
+                                $message->to($user->email)
+                                    ->subject($emailSendingData['subject']);
+                            });
+                        } else {
+                            self::sendEmailToNewUser($userKeycloakUuid);
+                        }
                         return $userKeycloakUuid;
                     }
                 }
@@ -433,6 +451,13 @@ class TranslatorController extends Controller
      */
     public function resendEmailToUser(User $user)
     {
+        $federatedDomains = array_map(fn($d) => strtolower(trim($d)), explode(',', env('FEDERATED_DOMAINS', '')));
+        $email = strtolower($user->email);
+
+        if (Str::endsWith($email, $federatedDomains)) {
+            return ['success' => false, 'message' => 'error_message.cannot_resend_email'];
+        }
+
         $token = KeycloakHelper::getKeycloakAccessToken();
 
         $response = Http::withToken($token)->withHeaders([
