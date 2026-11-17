@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyStaticPageAutoTranslationEvent;
 use App\Helpers\FileHelper;
 use App\Helpers\LanguageHelper;
@@ -12,6 +11,7 @@ use App\Models\StaticPage;
 use Illuminate\Http\Request;
 use App\Models\File;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class StaticPageController extends Controller
 {
@@ -19,12 +19,12 @@ class StaticPageController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/static-page',
         tags: ['Static page'],
         summary: 'Lists all static pages',
         operationId: 'staticPageList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -71,12 +71,12 @@ class StaticPageController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/static-page',
         tags: ['Static page'],
         summary: 'Create static pages',
         operationId: 'createStaticPage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'url',
@@ -135,7 +135,7 @@ class StaticPageController extends Controller
                     mediaType: 'multipart/form-data',
                     schema: new OA\Schema(
                         properties: [
-                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                            new OA\Property(property: 'file', schema: new OA\Schema(description: 'file to upload', type: 'string', format: 'binary')),
                         ],
                     ),
                 ),
@@ -190,12 +190,12 @@ class StaticPageController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/static-page/{id}',
         tags: ['Static page'],
         summary: 'Update static pages',
         operationId: 'updateStaticPage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -261,7 +261,7 @@ class StaticPageController extends Controller
                     mediaType: 'multipart/form-data',
                     schema: new OA\Schema(
                         properties: [
-                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                            new OA\Property(property: 'file', schema: new OA\Schema(description: 'file to upload', type: 'string', format: 'binary')),
                         ],
                     ),
                 ),
@@ -332,12 +332,12 @@ class StaticPageController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/page/static',
         tags: ['Static page'],
         summary: 'get static page data',
         operationId: 'getStaticPage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'url-segment',
@@ -376,12 +376,12 @@ class StaticPageController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/page/static-page-data',
         tags: ['Static page'],
         summary: 'get static page data',
         operationId: 'getStaticPageData',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'url-segment',

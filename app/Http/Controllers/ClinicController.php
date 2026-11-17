@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
@@ -21,18 +20,19 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class ClinicController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/clinic',
         tags: ['Clinic'],
         summary: 'Lists all clinics',
         operationId: 'clinicList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -84,12 +84,12 @@ class ClinicController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/clinic',
         tags: ['Clinic'],
         summary: 'Create clinic',
         operationId: 'createClinic',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'name',
@@ -199,12 +199,12 @@ class ClinicController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/clinic/{id}',
         tags: ['Clinic'],
         summary: 'Update clinic',
         operationId: 'updateClinic',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -307,12 +307,12 @@ class ClinicController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/clinic/{id}',
         tags: ['Clinic'],
         summary: 'Delete clinic',
         operationId: 'DeleteClinic',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -410,12 +410,12 @@ class ClinicController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/clinic/therapist-limit/count/by-country',
         tags: ['Clinic'],
         summary: 'Total therapist limit by country',
         operationId: 'totalTherapistLimit',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
@@ -452,12 +452,12 @@ class ClinicController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/clinic/therapist/count/by-clinic',
         tags: ['Clinic'],
         summary: 'Total therapist by clinic',
         operationId: 'totalTherapistByClinic',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'clinic_id',

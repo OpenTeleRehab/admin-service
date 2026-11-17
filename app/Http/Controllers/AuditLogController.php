@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\UserHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +10,7 @@ use App\Models\ExtendActivity;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use App\Models\Forwarder;
+use OpenApi\Spec as OA;
 
 class AuditLogController extends Controller
 {
@@ -21,12 +21,12 @@ class AuditLogController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/audit-logs',
         tags: ['AuditLogs'],
         summary: 'Lists all audit logs',
         operationId: 'auditLogList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -269,28 +269,25 @@ class AuditLogController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/audit-logs',
         tags: ['AuditLogs'],
         summary: 'Store audit logs of user',
         operationId: 'createAuditLog',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 properties: [
                     new OA\Property(
                         property: 'authDetails',
-                        type: 'object',
-                        properties: [
-                            new OA\Property(property: 'username', type: 'string', example: 'user@example.com'),
-                        ],
+                        schema: new OA\Schema(type: 'object', properties: [
+                            new OA\Property(property: 'username', schema: new OA\Schema(type: 'string', example: 'user@example.com')),
+                        ]),
                     ),
                     new OA\Property(
                         property: 'type',
-                        type: 'string',
-                        description: 'Action of log such as \'create\', \'update\', or \'login\'',
-                        example: 'login',
+                        schema: new OA\Schema(type: 'string', description: 'Action of log such as \'create\', \'update\', or \'login\'', example: 'login'),
                     ),
                 ],
             ),
@@ -299,9 +296,9 @@ class AuditLogController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
                     ],
                 ),
             ),

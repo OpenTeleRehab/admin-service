@@ -2,24 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 class ProfileController extends Controller
 {
     /**
      * @return \App\Http\Resources\UserResource
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/user/profile',
         tags: ['User profile'],
         summary: 'Get user profile',
         operationId: 'getUserProfile',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -46,12 +46,12 @@ class ProfileController extends Controller
      *
      * @return array|bool[]
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/user/update-password',
         tags: ['User profile'],
         summary: 'Update user password',
         operationId: 'updateUserPassword',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'current_password',
@@ -107,12 +107,12 @@ class ProfileController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/user/update-information',
         tags: ['User profile'],
         summary: 'Update user profile',
         operationId: 'updateUserProfile',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'first_name',
@@ -187,12 +187,12 @@ class ProfileController extends Controller
     /**
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/user/update-last-access',
         tags: ['User profile'],
         summary: 'Update user last access',
         operationId: 'updateUserLastAccess',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),

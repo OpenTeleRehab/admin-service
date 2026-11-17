@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\ContentHelper;
 use App\Helpers\LanguageHelper;
 use App\Http\Resources\QuestionnaireListResource;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 class QuestionnaireController extends Controller
 {
@@ -37,12 +37,12 @@ class QuestionnaireController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/questionnaire',
         tags: ['Questionnaire'],
         summary: 'Lists questionnaire',
         operationId: 'questionnaireList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'page_size',
@@ -307,12 +307,12 @@ class QuestionnaireController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/questionnaire/{id}',
         tags: ['Questionnaire'],
         summary: 'Create questionnaire',
         operationId: 'createQuestionnaire',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -371,19 +371,19 @@ class QuestionnaireController extends Controller
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/questionnaire/list/by-ids',
         tags: ['Questionnaire'],
         summary: 'List questionnaire by ids',
         operationId: 'listQuestionnaireByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'questionnaire_ids[]',
                 in: 'query',
                 description: 'Questionnaire id',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
         ],
         responses: [
@@ -404,19 +404,19 @@ class QuestionnaireController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/questionnaire/mark-as-used/by-ids',
         tags: ['Questionnaire'],
         summary: 'Mark questionnaire as used by ids',
         operationId: 'markQuestionnaireAsUsedByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'questionnaire_ids[]',
                 in: 'query',
                 description: 'Questionnaire id',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
         ],
         responses: [
@@ -440,12 +440,12 @@ class QuestionnaireController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/questionnaire/updateFavorite/by-therapist/{questionnaire}',
         tags: ['Questionnaire'],
         summary: 'Update favorite questionnaire',
         operationId: 'updateFavoriteQuestionnaire',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'questionnaire',

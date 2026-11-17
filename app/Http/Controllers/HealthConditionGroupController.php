@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Services\HealthConditionService;
 use App\Events\ApplyHealthConditionAutoTranslationEvent;
 use App\Events\ApplyHealthConditionGroupAutoTranslationEvent;
@@ -12,18 +11,19 @@ use App\Models\HealthConditionGroup;
 use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class HealthConditionGroupController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/health-condition-group',
         tags: ['HealthConditionGroup'],
         summary: 'Lists all health condition groups',
         operationId: 'healthConditionGroupList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -64,12 +64,12 @@ class HealthConditionGroupController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/health-condition-group',
         tags: ['HealthConditionGroup'],
         summary: 'Create health condition group',
         operationId: 'createHealthConditionGroup',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'current_health_condition_group',
@@ -143,12 +143,12 @@ class HealthConditionGroupController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/health-condition-group/{id}',
         tags: ['HealthConditionGroup'],
         summary: 'Update health condition group',
         operationId: 'updateHealthConditionGroup',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -201,12 +201,12 @@ class HealthConditionGroupController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/health-condition-group/{id}',
         tags: ['HealthConditionGroup'],
         summary: 'Delete health condition group',
         operationId: 'deleteHealthConditionGroup',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

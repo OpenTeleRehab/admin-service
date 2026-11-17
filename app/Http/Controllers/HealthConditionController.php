@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Services\HealthConditionService;
 use App\Events\ApplyHealthConditionAutoTranslationEvent;
 use App\Http\Resources\HealthConditionResource;
@@ -11,6 +10,7 @@ use App\Models\HealthConditionGroup;
 use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class HealthConditionController extends Controller
 {
@@ -19,12 +19,12 @@ class HealthConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/health-condition',
         tags: ['HealthCondition'],
         summary: 'Lists all health conditions',
         operationId: 'healthConditionList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'parent_id',
@@ -72,12 +72,12 @@ class HealthConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/health-condition',
         tags: ['HealthCondition'],
         summary: 'Create health condition',
         operationId: 'createHealthCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'health_condition_group',
@@ -135,12 +135,12 @@ class HealthConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/health-condition/{id}',
         tags: ['HealthCondition'],
         summary: 'Update health condition',
         operationId: 'updateHealthCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -193,12 +193,12 @@ class HealthConditionController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/health-condition/{id}',
         tags: ['HealthCondition'],
         summary: 'Delete health condition',
         operationId: 'deleteHealthCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

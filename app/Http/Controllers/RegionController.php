@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
@@ -19,13 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class RegionController extends Controller
 {
     /**
      * @param \Illuminate\Http\Request $request
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/regions',
         tags: ['Region'],
         summary: 'List of regions',
@@ -43,22 +43,21 @@ class RegionController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'data',
-                            type: 'array',
-                            items: new OA\Items(
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
                                 type: 'object',
                                 properties: [
-                                    new OA\Property(property: 'id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'country_id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'name', type: 'string', example: 'Region Name'),
-                                    new OA\Property(property: 'therapist_limit', type: 'integer', example: 10),
-                                    new OA\Property(property: 'phc_worker_limit', type: 'integer', example: 15),
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'country_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Region Name')),
+                                    new OA\Property(property: 'therapist_limit', schema: new OA\Schema(type: 'integer', example: 10)),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
                                 ],
-                            ),
+                            )),
                         ),
                     ],
                 ),
@@ -66,10 +65,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 500,
                 description: 'Internal server error',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Something went wrong')),
                     ],
                 ),
             ),
@@ -92,34 +91,29 @@ class RegionController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/regions',
         tags: ['Region'],
         summary: 'Create a region',
         operationId: 'createRegion',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 required: ['name', 'therapist_limit', 'phc_worker_limit'],
                 properties: [
                     new OA\Property(
                         property: 'country_id',
-                        type: 'integer',
-                        description: 'Country ID (optional)',
+                        schema: new OA\Schema(type: 'integer', description: 'Country ID (optional)'),
                     ),
-                    new OA\Property(property: 'name', type: 'string', description: 'Region name'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Region name')),
                     new OA\Property(
                         property: 'therapist_limit',
-                        type: 'integer',
-                        description: 'Therapist limit',
-                        minimum: 0,
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 0),
                     ),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 0,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 0),
                     ),
                 ],
             ),
@@ -128,13 +122,12 @@ class RegionController extends Controller
             new OA\Response(
                 response: 201,
                 description: 'Region created successfully',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'message',
-                            type: 'string',
-                            example: 'success_message.create.region',
+                            schema: new OA\Schema(type: 'string', example: 'success_message.create.region'),
                         ),
                     ],
                 ),
@@ -142,10 +135,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 400,
                 description: 'Bad request',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Validation failed')),
                     ],
                 ),
             ),
@@ -154,10 +147,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 500,
                 description: 'Internal server error',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Something went wrong')),
                     ],
                 ),
             ),
@@ -228,12 +221,12 @@ class RegionController extends Controller
      * @param \App\Models\Region $region
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/regions/{id}',
         tags: ['Region'],
         summary: 'Update the region',
         operationId: 'updateRegion',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -245,20 +238,16 @@ class RegionController extends Controller
         ],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', description: 'Region name'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Region name')),
                     new OA\Property(
                         property: 'therapist_limit',
-                        type: 'integer',
-                        description: 'Therapist limit',
-                        minimum: 0,
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 0),
                     ),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 0,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 0),
                     ),
                 ],
             ),
@@ -267,13 +256,12 @@ class RegionController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Region updated successfully',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'message',
-                            type: 'string',
-                            example: 'success_message.update.region',
+                            schema: new OA\Schema(type: 'string', example: 'success_message.update.region'),
                         ),
                     ],
                 ),
@@ -281,10 +269,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 400,
                 description: 'Bad request',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Validation failed')),
                     ],
                 ),
             ),
@@ -293,10 +281,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 500,
                 description: 'Internal server error',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Something went wrong')),
                     ],
                 ),
             ),
@@ -369,12 +357,12 @@ class RegionController extends Controller
      * @param \App\Models\Region $region
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/regions/{id}',
         tags: ['Region'],
         summary: 'Delete region',
         operationId: 'deleteRegion',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -388,13 +376,12 @@ class RegionController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Region deleted successfully',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'message',
-                            type: 'string',
-                            example: 'success_message.delete.region',
+                            schema: new OA\Schema(type: 'string', example: 'success_message.delete.region'),
                         ),
                     ],
                 ),
@@ -402,10 +389,10 @@ class RegionController extends Controller
             new OA\Response(
                 response: 400,
                 description: 'Bad request',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Validation failed')),
                     ],
                 ),
             ),
@@ -413,20 +400,20 @@ class RegionController extends Controller
             new OA\Response(
                 response: 404,
                 description: 'Region not found',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Region not found'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Region not found')),
                     ],
                 ),
             ),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Something went wrong'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: false)),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string', example: 'Something went wrong')),
                     ],
                 ),
             ),

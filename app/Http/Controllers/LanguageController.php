@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyNewLanguageTranslationEvent;
 use App\Http\Resources\LanguageResource;
 use App\Models\Language;
 use Illuminate\Http\Request;
+use OpenApi\Spec as OA;
 
 class LanguageController extends Controller
 {
@@ -15,12 +15,12 @@ class LanguageController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/language',
         tags: ['Language'],
         summary: 'Lists all languages',
         operationId: 'languageList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -54,12 +54,12 @@ class LanguageController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/language',
         tags: ['Language'],
         summary: 'Create language',
         operationId: 'createlanguage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'name',
@@ -114,12 +114,12 @@ class LanguageController extends Controller
      *
      * @return array|void
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/language/{id}',
         tags: ['Language'],
         summary: 'Update language',
         operationId: 'updateLanguage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -182,12 +182,12 @@ class LanguageController extends Controller
      *
      * @return array|void
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/language_auto_translate/{id}',
         tags: ['Language'],
         summary: 'Auto translate by language',
         operationId: 'autoTranslateLanguage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -213,12 +213,12 @@ class LanguageController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/language/{id}',
         tags: ['Language'],
         summary: 'Delete language',
         operationId: 'deleteLanguage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -249,12 +249,12 @@ class LanguageController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/language/by-id/{id}',
         tags: ['Language'],
         summary: 'Get language by id',
         operationId: 'GetlanguageById',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

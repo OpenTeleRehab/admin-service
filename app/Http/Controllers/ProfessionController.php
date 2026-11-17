@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Http\Resources\ProfessionResource;
 use App\Models\Forwarder;
 use App\Models\Profession;
@@ -10,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 class ProfessionController extends Controller
 {
@@ -18,12 +18,12 @@ class ProfessionController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/profession',
         tags: ['Profession'],
         summary: 'Lists all profession',
         operationId: 'professionList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
@@ -83,12 +83,12 @@ class ProfessionController extends Controller
     /**
      * @param \Illuminate\Http\Request $request
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/profession/list',
         tags: ['Profession'],
         summary: 'Lists professions with pagination',
         operationId: 'professionPaginatedList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
@@ -145,12 +145,12 @@ class ProfessionController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/profession',
         tags: ['Profession'],
         summary: 'Create profession',
         operationId: 'createProfession',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'name',
@@ -195,12 +195,12 @@ class ProfessionController extends Controller
      *
      * @return array|void
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/profession/{id}',
         tags: ['Profession'],
         summary: 'Update profession',
         operationId: 'updateProfession',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -253,12 +253,12 @@ class ProfessionController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/profession/{id}',
         tags: ['Profession'],
         summary: 'Delete profession',
         operationId: 'deleteProfession',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
