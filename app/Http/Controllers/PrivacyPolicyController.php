@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyPrivacyPolicyAutoTranslationEvent;
 use App\Http\Resources\PrivacyPolicyResource;
 use App\Http\Resources\PrivacyPolicyIndexResource;
@@ -14,18 +13,19 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class PrivacyPolicyController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/privacy-policy',
         tags: ['Privacy Policy'],
         summary: 'Lists all privacy policy',
         operationId: 'PrivacyPolicyList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -61,12 +61,12 @@ class PrivacyPolicyController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/privacy-policy',
         tags: ['Privacy Policy'],
         summary: 'Create privacy policy',
         operationId: 'CreatePrivacyPolicy',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'version',
@@ -125,12 +125,12 @@ class PrivacyPolicyController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/privacy-policy/{id}',
         tags: ['Privacy Policy'],
         summary: 'Update privacy policy',
         operationId: 'UpdatePrivacyPolicy',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -182,12 +182,12 @@ class PrivacyPolicyController extends Controller
     /**
      * @return \App\Http\Resources\TermAndConditionResource
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/user-privacy-policy',
         tags: ['Privacy Policy'],
         summary: 'Get user privacy policy',
         operationId: 'getUserPrivacyPolicy',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -209,12 +209,12 @@ class PrivacyPolicyController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/privacy-policy/publish/{id}',
         tags: ['Privacy Policy'],
         summary: 'Publish privacy policy',
         operationId: 'publishPrivacyPolicy',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -254,12 +254,12 @@ class PrivacyPolicyController extends Controller
     /**
      * @return \Illuminate\View\View
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/page/privacy',
         tags: ['Privacy Policy'],
         summary: 'Getprivacy page',
         operationId: 'getPrivacyPage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Http\Resources\InternationalClassificationDiseaseResource;
 use App\Models\Forwarder;
 use App\Models\InternationalClassificationDisease;
 use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 class InternationalClassificationDiseaseController extends Controller
 {
@@ -17,12 +17,12 @@ class InternationalClassificationDiseaseController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/disease',
         tags: ['International Classification Disease'],
         summary: 'Lists all diseases',
         operationId: 'diseaseList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -55,12 +55,12 @@ class InternationalClassificationDiseaseController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/disease',
         tags: ['International Classification Disease'],
         summary: 'Create disease',
         operationId: 'createDisease',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'name',
@@ -117,12 +117,12 @@ class InternationalClassificationDiseaseController extends Controller
      *
      * @return array|void
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/disease/{id}',
         tags: ['International Classification Disease'],
         summary: 'Update disease',
         operationId: 'UpdateDisease',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -178,12 +178,12 @@ class InternationalClassificationDiseaseController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/disease/{id}',
         tags: ['International Classification Disease'],
         summary: 'Delete disease',
         operationId: 'deleteDisease',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -223,12 +223,12 @@ class InternationalClassificationDiseaseController extends Controller
      * @param Request $request
      * @return int
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/disease/get-name/by-id',
         tags: ['International Classification Disease'],
         summary: 'Disease name',
         operationId: 'getDiseaseNameById',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'disease_id',

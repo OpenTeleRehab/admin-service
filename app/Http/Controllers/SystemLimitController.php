@@ -2,25 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\ContentHelper;
 use App\Http\Resources\ProfessionResource;
 use App\Http\Resources\SystemLimitResource;
 use App\Models\Profession;
 use App\Models\SystemLimit;
 use Illuminate\Http\Request;
+use OpenApi\Spec as OA;
 
 class SystemLimitController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/system-limit',
         tags: ['System limit'],
         summary: 'Lists all system limt',
         operationId: 'systemLimitList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -41,12 +41,12 @@ class SystemLimitController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/system-limit/{id}',
         tags: ['System limit'],
         summary: 'Update system limt',
         operationId: 'updateSystemLimit',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -85,12 +85,12 @@ class SystemLimitController extends Controller
      * @param Request $request
      * @return int
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/setting/library-limit',
         tags: ['System limit'],
         summary: 'Get library content limit',
         operationId: 'getLibraryContentLimit',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'type',
@@ -120,12 +120,12 @@ class SystemLimitController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/system-limit/list/by-type',
         tags: ['System limit'],
         summary: 'Get system limit by type',
         operationId: 'getSystemLimitByType',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'type',

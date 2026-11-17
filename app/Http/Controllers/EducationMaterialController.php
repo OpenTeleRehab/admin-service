@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyMaterialAutoTranslationEvent;
 use App\Helpers\ContentHelper;
 use App\Helpers\FileHelper;
@@ -18,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class EducationMaterialController extends Controller
 {
@@ -26,12 +26,12 @@ class EducationMaterialController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/education-material',
         tags: ['Education Material'],
         summary: 'Lists education materials',
         operationId: 'educationMaterialList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'page_size',
@@ -120,12 +120,12 @@ class EducationMaterialController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/education-material',
         tags: ['Education Material'],
         summary: 'Create education materials',
         operationId: 'createEducationMaterial',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'title',
@@ -149,7 +149,7 @@ class EducationMaterialController extends Controller
                     mediaType: 'multipart/form-data',
                     schema: new OA\Schema(
                         properties: [
-                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                            new OA\Property(property: 'file', schema: new OA\Schema(description: 'file to upload', type: 'string', format: 'binary')),
                         ],
                     ),
                 ),
@@ -318,12 +318,12 @@ class EducationMaterialController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/education-material/{id}',
         tags: ['Education Material'],
         summary: 'Update education materials',
         operationId: 'updateEducationMaterial',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -341,7 +341,7 @@ class EducationMaterialController extends Controller
             ),
             new OA\Parameter(
                 name: 'lang',
-                in: 'path',
+                in: 'query',
                 description: 'Language id',
                 required: false,
                 schema: new OA\Schema(type: 'integer'),
@@ -361,7 +361,7 @@ class EducationMaterialController extends Controller
                     mediaType: 'multipart/form-data',
                     schema: new OA\Schema(
                         properties: [
-                            new OA\Property(description: 'file to upload', property: 'file', type: 'file'),
+                            new OA\Property(property: 'file', schema: new OA\Schema(description: 'file to upload', type: 'string', format: 'binary')),
                         ],
                     ),
                 ),
@@ -429,12 +429,12 @@ class EducationMaterialController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/education-material/{id}',
         tags: ['Education Material'],
         summary: 'Delete education materials',
         operationId: 'deleteEducationMaterial',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -467,19 +467,19 @@ class EducationMaterialController extends Controller
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/education-material/list/by-ids',
         tags: ['Education Material'],
         summary: 'Education material list',
         operationId: 'listEducationMaterialByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'material_ids[]',
                 in: 'query',
                 description: 'Material id',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
         ],
         responses: [
@@ -502,12 +502,12 @@ class EducationMaterialController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/education-material/updateFavorite/by-therapist/{educationMaterial}',
         tags: ['Education Material'],
         summary: 'Update favorite material',
         operationId: 'updateFavoriteMaterial',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'educationMaterial',

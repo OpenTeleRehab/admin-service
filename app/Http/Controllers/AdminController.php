@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use App\Models\EducationMaterial;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use OpenApi\Spec as OA;
 
 class AdminController extends Controller
 {
@@ -23,12 +23,12 @@ class AdminController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/admin',
         tags: ['Admin'],
         summary: 'Lists all users',
         operationId: 'userList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'search_value',
@@ -137,12 +137,12 @@ class AdminController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/admin',
         tags: ['Admin'],
         summary: 'Create user',
         operationId: 'createUser',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'first_name',
@@ -330,12 +330,12 @@ class AdminController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/admin/{id}',
         tags: ['Admin'],
         summary: 'Update user',
         operationId: 'updateUser',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -501,12 +501,12 @@ class AdminController extends Controller
      * @param \App\Models\User $user
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/admin/updateStatus/{id}',
         tags: ['Admin'],
         summary: 'Update user status',
         operationId: 'updateUserStatus',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -565,12 +565,12 @@ class AdminController extends Controller
      * @return false|mixed|string
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/admin/{id}',
         tags: ['Admin'],
         summary: 'Delete user',
         operationId: 'DeleteUser',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -687,12 +687,12 @@ class AdminController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/library/delete/by-therapist',
         tags: ['Exercise'],
         summary: 'Library delete by therapist',
         operationId: 'deleteLibraryByTherapist',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'therapist_id',

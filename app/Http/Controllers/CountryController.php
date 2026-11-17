@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Models\User;
 use App\Models\Clinic;
@@ -21,18 +20,19 @@ use App\Models\UserSurvey;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use OpenApi\Spec as OA;
 
 class CountryController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/country',
         tags: ['Country'],
         summary: 'Lists all countries',
         operationId: 'countryList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -69,7 +69,7 @@ class CountryController extends Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/country/{country}',
         summary: 'Get a single country',
         description: 'Returns a single country by ID',
@@ -88,23 +88,22 @@ class CountryController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     type: 'object',
                     properties: [
-                        new OA\Property(property: 'data', type: 'object', description: 'Country resource'),
+                        new OA\Property(property: 'data', schema: new OA\Schema(type: 'object', description: 'Country resource')),
                     ],
                 ),
             ),
             new OA\Response(
                 response: 404,
                 description: 'Country not found',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     type: 'object',
                     properties: [
                         new OA\Property(
                             property: 'message',
-                            type: 'string',
-                            example: 'No query results for model [App\\\\Models\\\\Country] 1',
+                            schema: new OA\Schema(type: 'string', example: 'No query results for model [App\\\\Models\\\\Country] 1'),
                         ),
                     ],
                 ),
@@ -121,12 +120,12 @@ class CountryController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/country',
         tags: ['Country'],
         summary: 'Create country',
         operationId: 'createCountry',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'name',
@@ -212,12 +211,12 @@ class CountryController extends Controller
      *
      * @return array|void
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/country/{id}',
         tags: ['Country'],
         summary: 'Update country',
         operationId: 'updateCountry',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -319,12 +318,12 @@ class CountryController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/country/{id}',
         tags: ['Country'],
         summary: 'Delete country',
         operationId: 'deleteCountry',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

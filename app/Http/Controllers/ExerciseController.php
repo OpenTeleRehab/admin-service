@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Models\File;
 use App\Models\User;
 use App\Models\Exercise;
@@ -26,6 +25,7 @@ use App\Http\Resources\ExerciseResource;
 use App\Http\Resources\ExerciseListResource;
 use App\Events\ApplyExerciseAutoTranslationEvent;
 use App\Helpers\LanguageHelper;
+use OpenApi\Spec as OA;
 
 class ExerciseController extends Controller
 {
@@ -34,12 +34,12 @@ class ExerciseController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/exercise',
         tags: ['Exercise'],
         summary: 'Lists exercise',
         operationId: 'exerciseList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'page_size',
@@ -396,12 +396,12 @@ class ExerciseController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/library/count/by-therapist',
         tags: ['Exercise'],
         summary: 'Count therapist library',
         operationId: 'therapistLibraryCount',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'therapist_id',
@@ -436,12 +436,12 @@ class ExerciseController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/exercise/{id}',
         tags: ['Exercise'],
         summary: 'Delete exercise',
         operationId: 'deleteExercise',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -474,19 +474,19 @@ class ExerciseController extends Controller
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/exercise/list/by-ids',
         tags: ['Exercise'],
         summary: 'Exercise list',
         operationId: 'listExerciseByIds',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'exercise_ids[]',
                 in: 'query',
                 description: 'Exercise id',
                 required: true,
-                schema: new OA\Schema(type: 'array', items: new OA\Items(type: 'integer')),
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
             ),
         ],
         responses: [
@@ -509,12 +509,12 @@ class ExerciseController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/exercise/updateFavorite/by-therapist/{exercise}',
         tags: ['Exercise'],
         summary: 'Update favorite exercise',
         operationId: 'updateFavoriteExercise',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'exercise',

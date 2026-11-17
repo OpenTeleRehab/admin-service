@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use App\Models\Language;
@@ -12,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use OpenApi\Spec as OA;
 
 class TranslatorController extends Controller
 {
@@ -20,12 +20,12 @@ class TranslatorController extends Controller
      *
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/translator',
         tags: ['Translator'],
         summary: 'Lists all translators',
         operationId: 'translatorList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'search_value',
@@ -105,12 +105,12 @@ class TranslatorController extends Controller
      *
      * @return array|void
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/translator',
         tags: ['Translator'],
         summary: 'Create translator',
         operationId: 'createTranslator',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'first_name',
@@ -171,12 +171,12 @@ class TranslatorController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/translator/{id}',
         tags: ['Translator'],
         summary: 'Update translator',
         operationId: 'updateTranslator',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -231,12 +231,12 @@ class TranslatorController extends Controller
      * @param \App\Models\User $user
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/translator/updateStatus/{id}',
         tags: ['Admin'],
         summary: 'Update translator status',
         operationId: 'updateTranslatorStatus',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -297,12 +297,12 @@ class TranslatorController extends Controller
      * @return false|mixed|string
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/translator/{id}',
         tags: ['Translator'],
         summary: 'Delete translator',
         operationId: 'DeleteTranslator',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

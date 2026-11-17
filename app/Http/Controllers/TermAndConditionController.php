@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyTermAndConditionAutoTranslationEvent;
 use App\Http\Resources\TermAndConditionResource;
 use App\Http\Resources\TermAndConditionIndexResource;
@@ -12,18 +11,19 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class TermAndConditionController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/term-condition',
         tags: ['Term condition'],
         summary: 'Lists all term condition',
         operationId: 'termConditionList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(name: 'page', in: 'query', description: 'Page number (used with page_size)', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page_size', in: 'query', description: 'Items per page; omit to list all', required: false, schema: new OA\Schema(type: 'integer')),
@@ -59,12 +59,12 @@ class TermAndConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/term-condition',
         tags: ['Term condition'],
         summary: 'Create term condition',
         operationId: 'createTermCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'version',
@@ -123,12 +123,12 @@ class TermAndConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/term-condition/{id}',
         tags: ['Term condition'],
         summary: 'Update term condition',
         operationId: 'updateTermCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -181,12 +181,12 @@ class TermAndConditionController extends Controller
     /**
      * @return \App\Http\Resources\TermAndConditionResource
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/user-term-condition',
         tags: ['Term condition'],
         summary: 'Get user term condition',
         operationId: 'getUserTermCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -208,12 +208,12 @@ class TermAndConditionController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/term-condition/publish/{id}',
         tags: ['Term condition'],
         summary: 'Publish term condition',
         operationId: 'publishUserTermCondition',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -253,12 +253,12 @@ class TermAndConditionController extends Controller
     /**
      * @return \Illuminate\View\View
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/page/term-condition',
         tags: ['Term condition'],
         summary: 'Get term condition page',
         operationId: 'getTermConditionPage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),

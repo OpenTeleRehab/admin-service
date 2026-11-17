@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Models\Clinic;
 use App\Models\Country;
 use App\Models\Forwarder;
@@ -10,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
+use OpenApi\Spec as OA;
 
 class ChartController extends Controller
 {
@@ -20,12 +20,12 @@ class ChartController extends Controller
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/chart/admin-dashboard',
         tags: ['Dashboard'],
         summary: 'Get admin dashboard data',
         operationId: 'getDashboardData',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -83,12 +83,12 @@ class ChartController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/chart/country-admin-dashboard',
         tags: ['Dashboard'],
         summary: 'Get country admin dashboard data',
         operationId: 'getCountryDashboardData',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'country_id',
@@ -155,12 +155,12 @@ class ChartController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/chart/clinic-admin-dashboard',
         tags: ['Dashboard'],
         summary: 'Get clinic admin dashboard data',
         operationId: 'getClinicDashboardData',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'clinic_id',

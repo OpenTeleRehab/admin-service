@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\PhcServiceResource;
@@ -20,13 +19,14 @@ use App\Models\UserSurvey;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class PhcServiceController extends Controller
 {
     /**
      * @param \Illuminate\Http\Request $request
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-service',
         tags: ['PHC Service'],
         summary: 'List of phc services',
@@ -35,27 +35,25 @@ class PhcServiceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'data',
-                            type: 'array',
-                            items: new OA\Items(
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
                                 type: 'object',
                                 properties: [
-                                    new OA\Property(property: 'id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'region_id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'province_id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'name', type: 'string', example: 'Province Name'),
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
                                     new OA\Property(
                                         property: 'phone_number',
-                                        type: 'string',
-                                        example: '1234567890',
+                                        schema: new OA\Schema(type: 'string', example: '1234567890'),
                                     ),
-                                    new OA\Property(property: 'phc_worker_limit', type: 'integer', example: 15),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
                                 ],
-                            ),
+                            )),
                         ),
                     ],
                 ),
@@ -100,26 +98,24 @@ class PhcServiceController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/phc-service',
         tags: ['PHC Service'],
         summary: 'Create a phc service',
         operationId: 'createPhcService',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 required: ['name', 'province_id', 'phone_number', 'dial_code', 'phc_worker_limit'],
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', description: 'Phc service name'),
-                    new OA\Property(property: 'province_id', type: 'integer', description: 'Province id'),
-                    new OA\Property(property: 'phone_number', type: 'string', description: 'Phone number'),
-                    new OA\Property(property: 'dial_code', type: 'string', description: 'Dial code'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Phc service name')),
+                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', description: 'Province id')),
+                    new OA\Property(property: 'phone_number', schema: new OA\Schema(type: 'string', description: 'Phone number')),
+                    new OA\Property(property: 'dial_code', schema: new OA\Schema(type: 'string', description: 'Dial code')),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
                     ),
                 ],
             ),
@@ -128,10 +124,10 @@ class PhcServiceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean'),
-                        new OA\Property(property: 'message', type: 'string'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
                     ],
                 ),
             ),
@@ -197,26 +193,24 @@ class PhcServiceController extends Controller
      * @param \App\Models\Province $province
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/phc-service/{id}',
         tags: ['PHC Service'],
         summary: 'Update the phc service',
         operationId: 'updatePhcService',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 required: ['name', 'province_id', 'phone_number', 'dial_code', 'phc_worker_limit'],
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', description: 'PHC service name'),
-                    new OA\Property(property: 'province_id', type: 'integer', description: 'Province id'),
-                    new OA\Property(property: 'phone_number', type: 'string', description: 'Phone number'),
-                    new OA\Property(property: 'dial_code', type: 'string', description: 'Dial code'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'PHC service name')),
+                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', description: 'Province id')),
+                    new OA\Property(property: 'phone_number', schema: new OA\Schema(type: 'string', description: 'Phone number')),
+                    new OA\Property(property: 'dial_code', schema: new OA\Schema(type: 'string', description: 'Dial code')),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
                     ),
                 ],
             ),
@@ -225,10 +219,10 @@ class PhcServiceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean'),
-                        new OA\Property(property: 'message', type: 'string'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
                     ],
                 ),
             ),
@@ -277,12 +271,12 @@ class PhcServiceController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/phc-service/{id}',
         tags: ['PHC Service'],
         summary: 'Delete PHC Service',
         operationId: 'deletePhcService',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -377,12 +371,12 @@ class PhcServiceController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-service/phc-worker-limit/count/by-province',
         tags: ['PHC Service'],
         summary: 'Total PHC worker limit by province',
         operationId: 'totalPhcWorkerLimit',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'province_id',
@@ -452,12 +446,12 @@ class PhcServiceController extends Controller
      * @param Request $request
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/phc-services/count-phc-worker',
         tags: ['PHC Service'],
         summary: 'Total PHC worker by PHC service',
         operationId: 'totalPhcWorkerByPhcService',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),

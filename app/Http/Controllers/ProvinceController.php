@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
@@ -19,13 +18,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class ProvinceController extends Controller
 {
     /**
      * @param \Illuminate\Http\Request $request
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/provinces',
         tags: ['Province'],
         summary: 'List of provinces',
@@ -34,22 +34,21 @@ class ProvinceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'data',
-                            type: 'array',
-                            items: new OA\Items(
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
                                 type: 'object',
                                 properties: [
-                                    new OA\Property(property: 'id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'region_id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'name', type: 'string', example: 'Province Name'),
-                                    new OA\Property(property: 'therapist_limit', type: 'integer', example: 10),
-                                    new OA\Property(property: 'phc_worker_limit', type: 'integer', example: 15),
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
+                                    new OA\Property(property: 'therapist_limit', schema: new OA\Schema(type: 'integer', example: 10)),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
                                 ],
-                            ),
+                            )),
                         ),
                     ],
                 ),
@@ -74,7 +73,7 @@ class ProvinceController extends Controller
     /**
      * @return \Illuminate\Http\JsonResponse
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/provinces-by-region',
         tags: ['Province'],
         summary: 'List of all provinces by user region',
@@ -83,22 +82,21 @@ class ProvinceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
                         new OA\Property(
                             property: 'data',
-                            type: 'array',
-                            items: new OA\Items(
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
                                 type: 'object',
                                 properties: [
-                                    new OA\Property(property: 'id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'region_id', type: 'integer', example: 1),
-                                    new OA\Property(property: 'name', type: 'string', example: 'Province Name'),
-                                    new OA\Property(property: 'therapist_limit', type: 'integer', example: 10),
-                                    new OA\Property(property: 'phc_worker_limit', type: 'integer', example: 15),
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
+                                    new OA\Property(property: 'therapist_limit', schema: new OA\Schema(type: 'integer', example: 10)),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
                                 ],
-                            ),
+                            )),
                         ),
                     ],
                 ),
@@ -122,29 +120,25 @@ class ProvinceController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/provinces',
         tags: ['Province'],
         summary: 'Create a province',
         operationId: 'createProvince',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 required: ['name', 'therapist_limit', 'phc_worker_limit'],
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', description: 'Province name'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Province name')),
                     new OA\Property(
                         property: 'therapist_limit',
-                        type: 'integer',
-                        description: 'Therapist limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 1),
                     ),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
                     ),
                 ],
             ),
@@ -153,10 +147,10 @@ class ProvinceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean'),
-                        new OA\Property(property: 'message', type: 'string'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
                     ],
                 ),
             ),
@@ -244,29 +238,25 @@ class ProvinceController extends Controller
      * @param \App\Models\Province $province
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/provinces/{id}',
         tags: ['Province'],
         summary: 'Update the province',
         operationId: 'updateProvince',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(
+            content: new OA\MediaType\Json(
                 required: ['name', 'therapist_limit', 'phc_worker_limit'],
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', description: 'Province name'),
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Province name')),
                     new OA\Property(
                         property: 'therapist_limit',
-                        type: 'integer',
-                        description: 'Therapist limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 1),
                     ),
                     new OA\Property(
                         property: 'phc_worker_limit',
-                        type: 'integer',
-                        description: 'PHC worker limit',
-                        minimum: 1,
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
                     ),
                 ],
             ),
@@ -275,10 +265,10 @@ class ProvinceController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Successful operation',
-                content: new OA\JsonContent(
+                content: new OA\MediaType\Json(
                     properties: [
-                        new OA\Property(property: 'success', type: 'boolean'),
-                        new OA\Property(property: 'message', type: 'string'),
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
                     ],
                 ),
             ),
@@ -356,12 +346,12 @@ class ProvinceController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/provinces/{id}',
         tags: ['Province'],
         summary: 'Delete province',
         operationId: 'deleteProvince',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',

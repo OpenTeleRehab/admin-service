@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use OpenApi\Attributes as OA;
 use App\Events\ApplyGuidanceAutoTranslationEvent;
 use App\Helpers\FileHelper;
 use App\Helpers\LanguageHelper;
@@ -13,18 +12,19 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use App\Models\File;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class GuidancePageController extends Controller
 {
     /**
      * @return array
      */
-    #[OA\Get(
+    #[OA\Operation\Get(
         path: '/api/guidance-page',
         tags: ['Guidance Page'],
         summary: 'Lists all pages',
         operationId: 'guidancePageList',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         responses: [
             new OA\Response(response: '200', description: 'successful operation'),
             new OA\Response(response: 400, description: 'Bad request'),
@@ -48,12 +48,12 @@ class GuidancePageController extends Controller
      *
      * @return array
      */
-    #[OA\Post(
+    #[OA\Operation\Post(
         path: '/api/guidance-page',
         tags: ['Guidance Page'],
         summary: 'Create guidance page',
         operationId: 'createGuidancePage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'title',
@@ -121,12 +121,12 @@ class GuidancePageController extends Controller
      *
      * @return array
      */
-    #[OA\Put(
+    #[OA\Operation\Put(
         path: '/api/guidance-page/{id}',
         tags: ['Guidance Page'],
         summary: 'Update guidance page',
         operationId: 'updateGuidancePage',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -209,12 +209,12 @@ class GuidancePageController extends Controller
      * @return array
      * @throws \Exception
      */
-    #[OA\Delete(
+    #[OA\Operation\Delete(
         path: '/api/guidance-page/{id}',
         tags: ['Guidance Page'],
         summary: 'Delete guidance page',
         operationId: 'deleteGuidance',
-        security: [['oauth2_security' => []]],
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
         parameters: [
             new OA\Parameter(
                 name: 'id',
