@@ -6,7 +6,6 @@ use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use OpenApi\Spec as OA;
 
 class ProfileController extends Controller
@@ -170,12 +169,15 @@ class ProfileController extends Controller
                 'notifiable' => $data['notifiable'],
             ]);
 
-            if ($data['language_code']) {
-                try {
-                    $this->updateUserLocale($user->email, $data['language_code']);
-                } catch (\Exception $e) {
-                    return ['success' => false, 'message' => $e->getMessage()];
-                }
+            try {
+                KeycloakHelper::updateUser($user->email, [
+                    'firstName' => $user->first_name,
+                    'lastName' => $user->last_name,
+                    'email' => $user->email,
+                    'attributes' => ['locale' => [$data['language_code']]],
+                ]);
+            } catch (\Exception $e) {
+                return ['success' => false, 'message' => $e->getMessage()];
             }
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
@@ -212,43 +214,5 @@ class ProfileController extends Controller
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }
-    }
-
-    /**
-     * @param string $email
-     * @param string $languageCode
-     *
-     * @return bool
-     * @throws \Exception
-     */
-    private function updateUserLocale($email, $languageCode)
-    {
-        $token = KeycloakHelper::getKeycloakAccessToken();
-
-        if ($token) {
-            try {
-                $userUrl = KeycloakHelper::getUserUrl() . '?email=' . $email;
-
-                $response = Http::withToken($token)->get($userUrl);
-                $keyCloakUsers = $response->json();
-                $url = KeycloakHelper::getUserUrl() . '/' . $keyCloakUsers[0]['id'];
-                $user = $keyCloakUsers[0];
-
-                $data = [
-                    'firstName' => $user['firstName'] ?? null,
-                    'lastName'  => $user['lastName'] ?? null,
-                    'email'     => $user['email'] ?? null,
-                    'attributes' => array_merge($user['attributes'] ?? [], ['locale' => [$languageCode]])
-                ];
-
-                $response = Http::withToken($token)->put($url, $data);
-
-                return $response->successful();
-            } catch (\Exception $e) {
-                throw new \Exception($e->getMessage());
-            }
-        }
-
-        throw new \Exception('no_token');
     }
 }
