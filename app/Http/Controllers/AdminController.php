@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
+use App\Models\Clinic;
 use App\Models\EducationMaterial;
 use App\Models\Exercise;
+use App\Models\PhcService;
 use App\Models\Questionnaire;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -289,6 +291,8 @@ class AdminController extends Controller
         try {
             DB::beginTransaction();
 
+            $validatedData = $this->setRegionFromEntity($validatedData, $request->type);
+
             $user = User::create($validatedData);
 
             // Attach regions to regional admin
@@ -481,6 +485,7 @@ class AdminController extends Controller
 
         try {
             $user = User::findOrFail($id);
+            $validatedData = $this->setRegionFromEntity($validatedData, $request->type);
             $user->update($validatedData);
 
             if (!empty($validatedData['region_ids'])) {
@@ -730,5 +735,31 @@ class AdminController extends Controller
             EducationMaterial::where('therapist_id', $therapistId)->delete();
             Questionnaire::where('therapist_id', $therapistId)->delete();
         }
+    }
+
+    /**
+     * Clinic admins and PHC service admins always take the region of their
+     * clinic / PHC service, whatever region was sent in the request.
+     *
+     * @param array $validatedData
+     * @param string|null $type
+     *
+     * @return array
+     */
+    private function setRegionFromEntity(array $validatedData, $type)
+    {
+        $regionId = null;
+
+        if ($type === User::ADMIN_GROUP_CLINIC_ADMIN && !empty($validatedData['clinic_id'])) {
+            $regionId = Clinic::find($validatedData['clinic_id'])?->region_id;
+        } elseif ($type === User::ADMIN_GROUP_PHC_SERVICE_ADMIN && !empty($validatedData['phc_service_id'])) {
+            $regionId = PhcService::find($validatedData['phc_service_id'])?->province?->region_id;
+        }
+
+        if ($regionId) {
+            $validatedData['region_id'] = $regionId;
+        }
+
+        return $validatedData;
     }
 }
