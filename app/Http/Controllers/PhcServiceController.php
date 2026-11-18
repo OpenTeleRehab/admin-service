@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\PhcServiceResource;
+use App\Jobs\SyncUserRegionProvince;
 use App\Models\PhcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -261,6 +262,14 @@ class PhcServiceController extends Controller
         }
 
         $phcService->update($validatedData);
+
+        if ($phcService->wasChanged('province_id')) {
+            User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->where('phc_service_id', $phcService->id)
+                ->update(['region_id' => Province::find($phcService->province_id)?->region_id]);
+
+            SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PHC_SERVICE, $phcService->id);
+        }
 
         return response()->json(['message' => 'phc_service.success_message.update'], 200);
     }

@@ -7,8 +7,10 @@ use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
 use App\Http\Resources\ClinicResource;
 use App\Http\Resources\EntitiesByClinicResource;
+use App\Jobs\SyncUserRegionProvince;
 use App\Models\Clinic;
 use App\Models\Country;
+use App\Models\Province;
 use App\Models\DownloadTracker;
 use App\Models\Forwarder;
 use App\Models\MfaSetting;
@@ -146,6 +148,8 @@ class ClinicController extends Controller
             'dial_code' => 'nullable|string|max:10',
         ]);
 
+        $this->validateProvinceRegion($validatedData);
+
         $provinceLimitation = LimitationHelper::provinceLimitation($validatedData['province_id']);
 
         if ($validatedData['therapist_limit'] > $provinceLimitation['remaining_therapist_limit']) {
@@ -267,6 +271,8 @@ class ClinicController extends Controller
             'dial_code' => 'nullable|string|max:10',
         ]);
 
+        $this->validateProvinceRegion($validatedData);
+
         $provinceLimitation = LimitationHelper::provinceLimitation($validatedData['province_id']);
         $totalTherapist = $this->findTotalTherapistByClinic($clinic->id);
 
@@ -298,7 +304,39 @@ class ClinicController extends Controller
 
         $clinic->update($validatedData);
 
+        if ($clinic->wasChanged('region_id')) {
+            User::where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                ->where('clinic_id', $clinic->id)
+                ->update(['region_id' => $clinic->region_id]);
+        }
+
+        if ($clinic->wasChanged(['region_id', 'province_id'])) {
+            SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_REHAB_SERVICE, $clinic->id);
+        }
+
         return ['success' => true, 'message' => 'success_message.clinic_update'];
+    }
+
+    /**
+     * Abort when the selected province does not belong to the selected region.
+     *
+     * @param array $validatedData
+     *
+     * @return void
+     */
+    private function validateProvinceRegion(array $validatedData)
+    {
+        if (empty($validatedData['province_id'])) {
+            return;
+        }
+
+        $belongsToRegion = Province::where('id', $validatedData['province_id'])
+            ->where('region_id', $validatedData['region_id'])
+            ->exists();
+
+        if (!$belongsToRegion) {
+            abort(422, 'error.clinic.province.not_in_region');
+        }
     }
 
     /**

@@ -1251,6 +1251,7 @@
     "error.clinic.therapist_limit": "Please fill in therapist limit",
     "error.clinic.therapist_limit.less_than.total.therapist": "The total number of therapists created under this rehab service is ${total_therapist}. You cannot set the therapist limit lower than the total number of therapists created under this rehab service.",
     "error.clinic.therapist_limit.greater_than.province.therapist_limit": "The total therapist limit allocated for this province is ${allocated_therapist_limit}. ${therapist_limit_used} have been used, leaving ${remaining_therapist_limit} remaining. You can only assign up to the remaining number.",
+    "error.clinic.province.not_in_region": "The selected province does not belong to the selected region.",
     "phc_service.new": "New PHC Service",
     "phc_service.edit": "Edit PHC Service",
     "phc_service.delete": "PHC Service Deletion",

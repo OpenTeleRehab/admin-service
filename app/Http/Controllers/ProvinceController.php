@@ -7,7 +7,10 @@ use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
 use App\Http\Resources\EntitiesByProvinceResource;
 use App\Http\Resources\ProvinceResource;
+use App\Jobs\SyncUserRegionProvince;
+use App\Models\Clinic;
 use App\Models\Forwarder;
+use App\Models\PhcService;
 use App\Models\Province;
 use App\Models\Region;
 use App\Models\Survey;
@@ -336,6 +339,21 @@ class ProvinceController extends Controller
         }
 
         $province->update($validatedData);
+
+        if ($province->wasChanged('region_id')) {
+            // Rehab services store their own region, keep it in step with the province.
+            Clinic::where('province_id', $province->id)->update(['region_id' => $province->region_id]);
+
+            User::where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                ->whereIn('clinic_id', Clinic::where('province_id', $province->id)->select('id'))
+                ->update(['region_id' => $province->region_id]);
+
+            User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->whereIn('phc_service_id', PhcService::where('province_id', $province->id)->select('id'))
+                ->update(['region_id' => $province->region_id]);
+
+            SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PROVINCE, $province->id);
+        }
 
         return response()->json(['message' => 'province.success_message.update'], 200);
     }
