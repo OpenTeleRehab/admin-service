@@ -6,6 +6,7 @@ use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\PhcServiceResource;
 use App\Jobs\SyncUserRegionProvince;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Models\PhcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -267,6 +268,13 @@ class PhcServiceController extends Controller
             User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
                 ->where('phc_service_id', $phcService->id)
                 ->update(['region_id' => Province::find($phcService->province_id)?->region_id]);
+
+            $phcServiceAdminIds = User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->where('phc_service_id', $phcService->id)
+                ->pluck('id')
+                ->all();
+
+            ApplyUserMfaSetting::dispatchIf(!empty($phcServiceAdminIds), $phcServiceAdminIds);
 
             SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PHC_SERVICE, $phcService->id);
         }

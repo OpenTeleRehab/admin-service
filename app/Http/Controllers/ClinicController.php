@@ -8,6 +8,7 @@ use App\Helpers\LimitationHelper;
 use App\Http\Resources\ClinicResource;
 use App\Http\Resources\EntitiesByClinicResource;
 use App\Jobs\SyncUserRegionProvince;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Models\Clinic;
 use App\Models\Country;
 use App\Models\Province;
@@ -308,6 +309,13 @@ class ClinicController extends Controller
             User::where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
                 ->where('clinic_id', $clinic->id)
                 ->update(['region_id' => $clinic->region_id]);
+
+            $clinicAdminIds = User::where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                ->where('clinic_id', $clinic->id)
+                ->pluck('id')
+                ->all();
+
+            ApplyUserMfaSetting::dispatchIf(!empty($clinicAdminIds), $clinicAdminIds);
         }
 
         if ($clinic->wasChanged(['region_id', 'province_id'])) {
