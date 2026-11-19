@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\KeycloakHelper;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Http\Resources\UserResource;
 use App\Models\Clinic;
 use App\Models\EducationMaterial;
@@ -308,6 +309,8 @@ class AdminController extends Controller
 
             DB::commit();
 
+            ApplyUserMfaSetting::dispatch([$user->id]);
+
             return ['success' => true, 'message' => 'success_message.user_add'];
         } catch (\Exception $e) {
             $token = KeycloakHelper::getKeycloakAccessToken();
@@ -488,8 +491,12 @@ class AdminController extends Controller
             $validatedData = $this->setRegionFromEntity($validatedData, $request->type);
             $user->update($validatedData);
 
+            // Type and location decide which MFA setting applies to the user.
+            $mfaScopeChanged = $user->wasChanged(['type', 'country_id', 'region_id', 'clinic_id', 'phc_service_id']);
+
             if (!empty($validatedData['region_ids'])) {
-                $user->regions()->sync($validatedData['region_ids']);
+                $regionChanges = $user->regions()->sync($validatedData['region_ids']);
+                $mfaScopeChanged = $mfaScopeChanged || !empty($regionChanges['attached']) || !empty($regionChanges['detached']);
             }
 
             DB::commit();
@@ -497,6 +504,8 @@ class AdminController extends Controller
             DB::rollBack();
             return response()->json(['success' => false, 'message' => $e->getMessage()]);
         }
+
+        ApplyUserMfaSetting::dispatchIf($mfaScopeChanged, [$user->id]);
 
         return response()->json(['success' => true, 'message' => 'success_message.user_update'], 200);
     }

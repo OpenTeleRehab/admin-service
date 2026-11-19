@@ -8,6 +8,7 @@ use App\Helpers\LimitationHelper;
 use App\Http\Resources\EntitiesByProvinceResource;
 use App\Http\Resources\ProvinceResource;
 use App\Jobs\SyncUserRegionProvince;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Models\Clinic;
 use App\Models\Forwarder;
 use App\Models\PhcService;
@@ -351,6 +352,16 @@ class ProvinceController extends Controller
             User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
                 ->whereIn('phc_service_id', PhcService::where('province_id', $province->id)->select('id'))
                 ->update(['region_id' => $province->region_id]);
+
+            $movedAdminIds = User::where(function ($query) use ($province) {
+                $query->where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                    ->whereIn('clinic_id', Clinic::where('province_id', $province->id)->select('id'));
+            })->orWhere(function ($query) use ($province) {
+                $query->where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                    ->whereIn('phc_service_id', PhcService::where('province_id', $province->id)->select('id'));
+            })->pluck('id')->all();
+
+            ApplyUserMfaSetting::dispatchIf(!empty($movedAdminIds), $movedAdminIds);
 
             SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PROVINCE, $province->id);
         }
