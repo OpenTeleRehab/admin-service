@@ -10,41 +10,37 @@ use App\Models\ExtendActivity;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use App\Models\Forwarder;
+use OpenApi\Spec as OA;
 
 class AuditLogController extends Controller
 {
     const KEYCLOAK_EVENT_TYPE_LOGIN = 'access.LOGIN';
 
     /**
-     * @OA\Get(
-     *     path="/api/audit-logs",
-     *     tags={"AuditLogs"},
-     *     summary="Lists all audit logs",
-     *     operationId="auditLogList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/audit-logs',
+        tags: ['AuditLogs'],
+        summary: 'Lists all audit logs',
+        operationId: 'auditLogList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $user = Auth::user();
         $data = $request->all();
 
-        $auditLogs = ExtendActivity::latest('created_at');
+        // Read newest-first from the created_at index; a filesort of these wide rows runs out of sort memory.
+        $auditLogs = ExtendActivity::query()->forceIndex('activity_log_created_at_index')->latest('created_at');
 
         if (!empty($data['search_value'])) {
             $searchValue = $data['search_value'];
@@ -71,7 +67,7 @@ class AuditLogController extends Controller
         }
 
         if (!empty($data['filters'])) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $auditLogs->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -166,9 +162,9 @@ class AuditLogController extends Controller
                         $query->whereDate('created_at', '>=', $startDate)
                             ->whereDate('created_at', '<=', $endDate);
                     } elseif ($filterObj->columnName === 'before_changed') {
-                        $query->whereRaw("JSON_SEARCH(properties->'$.old', 'one', ?) IS NOT NULL", ["%{$filterObj->value}%"]);
+                        $query->whereRaw("JSON_SEARCH(attribute_changes->'$.old', 'one', ?) IS NOT NULL", ["%{$filterObj->value}%"]);
                     } elseif ($filterObj->columnName === 'after_changed') {
-                        $query->whereRaw("JSON_SEARCH(properties->'$.attributes', 'one', ?) IS NOT NULL", ["%{$filterObj->value}%"]);
+                        $query->whereRaw("JSON_SEARCH(attribute_changes->'$.attributes', 'one', ?) IS NOT NULL", ["%{$filterObj->value}%"]);
                     } elseif ($filterObj->columnName === 'subject_type') {
                         $query->whereRaw("SUBSTRING_INDEX(subject_type, '\\\\', -1) LIKE ?", ["%{$filterObj->value}%"]);
                     } else {
@@ -269,46 +265,54 @@ class AuditLogController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/audit-logs",
-     *     tags={"AuditLogs"},
-     *     summary="Store audit logs of user",
-     *     operationId="createAuditLog",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             @OA\Property(
-     *                 property="authDetails",
-     *                 type="object",
-     *                 @OA\Property(property="username", type="string", example="user@example.com")
-     *             ),
-     *             @OA\Property(
-     *                 property="type",
-     *                 type="string",
-     *                 description="Action of log such as 'create', 'update', or 'login'",
-     *                 example="login"
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean")
-     *         )
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     security={{"oauth2_security": {}}}
-     * )
+     * @param \Illuminate\Http\Request $request
+     *
+     * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/audit-logs',
+        tags: ['AuditLogs'],
+        summary: 'Store audit logs of user',
+        operationId: 'createAuditLog',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                properties: [
+                    new OA\Property(
+                        property: 'authDetails',
+                        schema: new OA\Schema(type: 'object', properties: [
+                            new OA\Property(property: 'username', schema: new OA\Schema(type: 'string', example: 'user@example.com')),
+                        ]),
+                    ),
+                    new OA\Property(
+                        property: 'type',
+                        schema: new OA\Schema(type: 'string', description: 'Action of log such as \'create\', \'update\', or \'login\'', example: 'login'),
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+        ],
+    )]
     public function store(Request $request)
     {
-        $auth = $request->get('authDetails');
-        $details = $request->get('details');
+        $auth = $request->input('authDetails');
+        $details = $request->input('details');
         $user = User::where('email', $auth['username'])->first();
-        $type = $request->get('type');
+        $type = $request->input('type');
         $storeData = [
             'attributes' => ['user_id' => $user->id]
         ];
@@ -318,7 +322,7 @@ class AuditLogController extends Controller
             activity()
                 ->performedOn($user)
                 ->causedBy($user)
-                ->withProperties($storeData)
+                ->withChanges($storeData)
                 ->useLog('admin_service')
                 ->log($type === self::KEYCLOAK_EVENT_TYPE_LOGIN ? 'login' : 'logout');
         }

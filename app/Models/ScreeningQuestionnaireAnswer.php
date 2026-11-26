@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Enums\ScreeningQuestionnaireQuestionType;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Support\Facades\Auth;
 
@@ -28,14 +28,14 @@ class ScreeningQuestionnaireAnswer extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'answers', 'point', 'created_at', 'updated_at']);
     }
 
@@ -43,9 +43,10 @@ class ScreeningQuestionnaireAnswer extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(Activity $activity)
+    public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $user = Auth::user();
         if ($user->therapist_user_id) {

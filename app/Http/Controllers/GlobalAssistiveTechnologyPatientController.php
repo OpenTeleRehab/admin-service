@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\GlobalAssistiveTechnologyPatientResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -64,15 +65,21 @@ class GlobalAssistiveTechnologyPatientController extends Controller
         }
 
         if (isset($data['search_value'])) {
-            $query->where(function ($query) use ($data) {
+            $locale = App::getLocale();
+            $query->where(function ($query) use ($data, $locale) {
                 $query->where('identity', 'like', '%' . $data['search_value'] . '%')
                     ->orWhere('gender', 'like', '%' . $data['search_value'] . '%')
-                    ->orWhere('name', 'like', '%' . $data['search_value'] . '%');
+                    ->orWhereHas('assistiveTechnology', function ($query) use ($data, $locale) {
+                        $query->whereRaw(
+                            "JSON_EXTRACT(LOWER(name), \"$.$locale\") LIKE ?",
+                            ['%' . strtolower($data['search_value']) . '%']
+                        );
+                    });
             });
         }
 
         if (isset($data['filters'])) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $query->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -85,7 +92,12 @@ class GlobalAssistiveTechnologyPatientController extends Controller
                         $query->whereDate($filterObj->columnName, '>=', $startDate)
                             ->whereDate($filterObj->columnName, '<=', $endDate);
                     } elseif ($filterObj->columnName === 'age') {
-                        $query->whereRaw('YEAR(NOW()) - YEAR(date_of_birth) = ? OR ABS(MONTH(date_of_birth) - MONTH(NOW())) = ?  OR ABS(DAY(date_of_birth) - DAY(NOW())) = ?', [$filterObj->value, $filterObj->value, $filterObj->value]);
+                        $value = $filterObj->value;
+                        $query->where(function ($query) use ($value) {
+                            $query->orWhereRaw("YEAR(CURDATE()) - YEAR(date_of_birth) = ?", [$value])
+                                ->orWhereRaw("(YEAR(CURDATE()) = YEAR(date_of_birth) AND MONTH(CURDATE()) - MONTH(date_of_birth) = ?)", [$value])
+                                ->orWhereRaw("(YEAR(CURDATE()) = YEAR(date_of_birth) AND MONTH(CURDATE()) = MONTH(date_of_birth) AND DAY(CURDATE()) - DAY(date_of_birth) = ?)", [$value]);
+                        });
                     } elseif ($filterObj->columnName === 'gender') {
                         $query->where($filterObj->columnName, $filterObj->value);
                     } elseif ($filterObj->columnName === 'assistive_technology') {

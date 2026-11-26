@@ -16,7 +16,7 @@ class ScreeningQuestionnaireResource extends JsonResource
      */
     public function toArray($request)
     {
-        $userId = $request->get('user_id');
+        $userId = $request->input('user_id');
 
         $totalQuestion = ScreeningQuestionnaireQuestion::where('questionnaire_id', $this->id)
             ->count();

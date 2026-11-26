@@ -27,10 +27,88 @@ class MfaSettingController extends Controller
      *
      * @return array<string, mixed>
      */
-    public function index(): array
+    public function index(Request $request): array
     {
-        $user = Auth::user();
+        $query = $this->scopedQuery(Auth::user())->orderBy('created_at', 'desc');
 
+        $paginator = null;
+        if ($request->has('page_size')) {
+            $paginator = $query->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            $mfaSettings = $paginator->getCollection();
+        } else {
+            $mfaSettings = $query->get();
+        }
+
+        $response = [
+            'success' => true,
+            'data' => MfaSettingResource::collection($this->withEntityNames($mfaSettings)),
+        ];
+
+        if ($paginator) {
+            $response['total'] = $paginator->total();
+            $response['current_page'] = $paginator->currentPage();
+        }
+
+        return $response;
+    }
+
+    /**
+     * Display a single MFA configuration visible to the authenticated user.
+     *
+     * @param int $id
+     * @return array<string, mixed>
+     */
+    public function show($id): array
+    {
+        $mfaSetting = $this->scopedQuery(Auth::user())->findOrFail($id);
+
+        return [
+            'success' => true,
+            'data' => new MfaSettingResource($this->withEntityNames(collect([$mfaSetting]))->first()),
+        ];
+    }
+
+    /**
+     * IDs already covered by other MFA configurations of the given role,
+     * so the create/edit form can hide them.
+     *
+     * @param Request $request
+     * @return array<string, mixed>
+     */
+    public function usedEntities(Request $request): array
+    {
+        $request->validate([
+            'role' => 'required|string',
+            'exclude_id' => 'nullable|integer',
+        ]);
+
+        $mfaSettings = $this->scopedQuery(Auth::user())
+            ->where('role', $request->input('role'))
+            ->when($request->filled('exclude_id'), fn ($q) => $q->where('id', '!=', $request->integer('exclude_id')))
+            ->get(['organizations', 'country_ids', 'region_ids', 'clinic_ids', 'phc_service_ids']);
+
+        $usedIds = fn (string $column) => $mfaSettings->pluck($column)->flatten()->filter()->unique()->values();
+
+        return [
+            'success' => true,
+            'data' => [
+                'organizations' => $usedIds('organizations'),
+                'country_ids' => $usedIds('country_ids'),
+                'region_ids' => $usedIds('region_ids'),
+                'clinic_ids' => $usedIds('clinic_ids'),
+                'phc_service_ids' => $usedIds('phc_service_ids'),
+            ],
+        ];
+    }
+
+    /**
+     * MFA configurations created by the user's role, limited to the user's scope.
+     *
+     * @param User $user
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function scopedQuery($user)
+    {
         $query = MfaSetting::where('created_by_role', $user->type);
 
         if (!in_array($user->type, [User::ADMIN_GROUP_SUPER_ADMIN, User::ADMIN_GROUP_ORG_ADMIN])) {
@@ -50,8 +128,17 @@ class MfaSettingController extends Controller
             $query->whereJsonContains('phc_service_ids', $user->phc_service_id);
         }
 
-        $mfaSettings = $query->orderBy('created_at', 'desc')->get();
+        return $query;
+    }
 
+    /**
+     * Attach the names of the linked countries, regions, clinics, PHC services and organizations.
+     *
+     * @param \Illuminate\Support\Collection $mfaSettings
+     * @return \Illuminate\Support\Collection
+     */
+    private function withEntityNames($mfaSettings)
+    {
         $allClinicIds = collect($mfaSettings)->pluck('clinic_ids')->flatten()->unique();
         $allCountryIds = collect($mfaSettings)->pluck('country_ids')->flatten()->unique();
         $allRegionIds = collect($mfaSettings)->pluck('region_ids')->flatten()->unique();
@@ -64,7 +151,7 @@ class MfaSettingController extends Controller
         $phcServices = PhcService::whereIn('id', $allPhcServiceIds)->pluck('name', 'id');
         $organizations = Organization::whereIn('id', $allOrganizationIds)->pluck('name', 'id');
 
-        $mfaSettings = $mfaSettings->map(function ($mfaSetting) use ($clinics, $countries, $regions, $phcServices, $organizations) {
+        return $mfaSettings->map(function ($mfaSetting) use ($clinics, $countries, $regions, $phcServices, $organizations) {
             $countryIds = collect($mfaSetting->country_ids ?? [])->filter(fn($id) => is_int($id) || is_string($id))->all();
             $regionIds = collect($mfaSetting->region_ids ?? [])->filter(fn($id) => is_int($id) || is_string($id))->all();
             $clinicIds = collect($mfaSetting->clinic_ids ?? [])->filter(fn($id) => is_int($id) || is_string($id))->all();
@@ -79,11 +166,6 @@ class MfaSettingController extends Controller
 
             return $mfaSetting;
         });
-
-        return [
-            'success' => true,
-            'data' => MfaSettingResource::collection($mfaSettings),
-        ];
     }
 
     /**

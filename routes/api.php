@@ -46,6 +46,7 @@ use App\Http\Controllers\TranslatorController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ConfigurationController;
 use App\Http\Controllers\UserMfaController;
+use App\Models\StaticPage;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -73,6 +74,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     // Mfa Config
     Route::get('mfa-settings', [MfaSettingController::class, 'index'])->middleware('role:manage_mfa_policy');
     Route::get('mfa-settings/validation', [MfaSettingController::class, 'validateMfaEnforcement'])->middleware('role:manage_mfa_policy');
+    Route::get('mfa-settings/used-entities', [MfaSettingController::class, 'usedEntities'])->middleware('role:manage_mfa_policy');
     Route::apiResource('mfa-settings', MfaSettingController::class)->middleware('role:manage_mfa_policy');
 
     // User MFA
@@ -140,6 +142,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('clinic/therapist/count/by-clinic', [ClinicController::class, 'countTherapistByClinic'])->middleware('role:view_number_of_clinic_therapist');
     Route::get('clinic', [ClinicController::class, 'index'])->middleware('role:manage_clinic,view_clinic_list');
     Route::post('clinic', [ClinicController::class, 'store'])->middleware('role:manage_clinic');
+    Route::get('clinic/{clinic}', [ClinicController::class, 'show'])->whereNumber('clinic')->middleware('role:manage_clinic,view_clinic_list');
     Route::put('clinic/{clinic}', [ClinicController::class, 'update'])->middleware('role:manage_clinic');
     Route::delete('clinic/{clinic}', [ClinicController::class, 'destroy'])->middleware('role:manage_clinic');
     Route::get('clinics-by-user-country', [ClinicController::class, 'getClinicsByUserCountry'])->middleware('role:access_all');
@@ -152,7 +155,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     // Exercise
     Route::get('exercise', [ExerciseController::class, 'index'])->middleware('role:setup_exercise,view_exercise_list,translate_exercise');
     Route::post('exercise', [ExerciseController::class, 'store'])->middleware('role:setup_exercise');
-    Route::get('exercise/{exercise}', [ExerciseController::class, 'show'])->middleware('role:setup_exercise,view_exercise,translate_exercise');
+    Route::get('exercise/{exercise}', [ExerciseController::class, 'show'])->middleware('role:setup_exercise,view_exercise,translate_exercise')->withTrashed();
     Route::put('exercise/{exercise}', [ExerciseController::class, 'update'])->middleware('role:setup_exercise,translate_exercise');
     Route::delete('exercise/{exercise}', [ExerciseController::class, 'destroy'])->middleware('role:setup_exercise,translate_exercise');
     Route::post('exercise/suggest', [ExerciseController::class, 'suggest'])->middleware('role:access_all');
@@ -168,7 +171,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     // Education Material
     Route::get('education-material', [EducationMaterialController::class, 'index'])->middleware('role:setup_educational_material,view_educational_material_list,translate_educational_material');
     Route::post('education-material', [EducationMaterialController::class, 'store'])->middleware('role:setup_educational_material');
-    Route::get('education-material/{educationMaterial}', [EducationMaterialController::class, 'show'])->middleware('role:setup_educational_material,translate_educational_material, view_educational_material');
+    Route::get('education-material/{educationMaterial}', [EducationMaterialController::class, 'show'])->middleware('role:setup_educational_material,translate_educational_material, view_educational_material')->withTrashed();
     Route::put('education-material/{educationMaterial}', [EducationMaterialController::class, 'update'])->middleware('role:setup_educational_material,translate_educational_material');
     Route::delete('education-material/{educationMaterial}', [EducationMaterialController::class, 'destroy'])->middleware('role:setup_educational_material,translate_educational_material');
     Route::post('education-material/suggest', [EducationMaterialController::class, 'suggest'])->middleware('role:access_all');
@@ -183,7 +186,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     // Questionnaire
     Route::get('questionnaire', [QuestionnaireController::class, 'index'])->middleware('role:setup_questionnaire,view_questionnaire_list,translate_questionnaire');
     Route::post('questionnaire', [QuestionnaireController::class, 'store'])->middleware('role:setup_questionnaire');
-    Route::get('questionnaire/{questionnaire}', [QuestionnaireController::class, 'show'])->middleware('role:setup_questionnaire,view_questionnaire,translate_questionnaire');
+    Route::get('questionnaire/{questionnaire}', [QuestionnaireController::class, 'show'])->middleware('role:setup_questionnaire,view_questionnaire,translate_questionnaire')->withTrashed();
     Route::put('questionnaire/{questionnaire}', [QuestionnaireController::class, 'update'])->middleware('role:setup_questionnaire,translate_questionnaire');
     Route::delete('questionnaire/{questionnaire}', [QuestionnaireController::class, 'destroy'])->middleware('role:setup_questionnaire,translate_questionnaire');
     Route::post('questionnaire/suggest', [QuestionnaireController::class, 'suggest'])->middleware('role:access_all');
@@ -224,12 +227,18 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('system-limit', [SystemLimitController::class, 'index'])->middleware('role:manage_system_limit,view_system_limit_list');
     Route::put('system-limit/{systemLimit}', [SystemLimitController::class, 'update'])->middleware('role:manage_system_limit');
     Route::get('settings', [SettingController::class, 'index'])->middleware('role:access_all');
-    Route::get('static-page', [StaticPageController::class, 'index'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
     Route::get('get-faq-pages', [StaticPageController::class, 'getFaqPages'])->middleware('role:access_all');
     Route::get('get-faq-content-files', [StaticPageController::class, 'getFaqContentFiles'])->middleware('role:access_all');
-    Route::post('static-page', [StaticPageController::class, 'store'])->middleware('role:manage_faq_static_page,manage_about_us_static_page');
-    Route::get('static-page/{staticPage}', [StaticPageController::class, 'show'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
-    Route::put('static-page/{staticPage}', [StaticPageController::class, 'update'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
+    // FAQ static pages
+    Route::get('faq-page', [StaticPageController::class, 'index'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    Route::post('faq-page', [StaticPageController::class, 'store'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page');
+    Route::get('faq-page/{staticPage}', [StaticPageController::class, 'show'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    Route::put('faq-page/{staticPage}', [StaticPageController::class, 'update'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    // About us static pages
+    Route::get('about-us-page', [StaticPageController::class, 'index'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
+    Route::post('about-us-page', [StaticPageController::class, 'store'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page');
+    Route::get('about-us-page/{staticPage}', [StaticPageController::class, 'show'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
+    Route::put('about-us-page/{staticPage}', [StaticPageController::class, 'update'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
     Route::get('term-condition', [TermAndConditionController::class, 'index'])->middleware('role:manage_term_condition,view_term_condition_list,translate_term_condition');
     Route::post('term-condition', [TermAndConditionController::class, 'store'])->middleware('role:manage_term_condition');
     Route::get('term-condition/{id}', [TermAndConditionController::class, 'show'])->middleware('role:manage_term_condition,view_term_condition,translate_term_condition');
@@ -393,6 +402,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('provinces/{province}/entities', [ProvinceController::class, 'getEntitiesByPhcServiceId'])->middleware('role:manage_province');
     Route::get('province-limitation/{province}', [ProvinceController::class, 'getLimitation'])->middleware('role:manage_province,view_province_list');
     Route::post('provinces', [ProvinceController::class, 'store'])->middleware('role:manage_province');
+    Route::get('provinces/{province}', [ProvinceController::class, 'show'])->whereNumber('province')->middleware('role:manage_province,view_province_list');
     Route::put('provinces/{province}', [ProvinceController::class, 'update'])->middleware('role:manage_province');
     Route::delete('provinces/{province}', [ProvinceController::class, 'destroy'])->middleware('role:manage_province');
     Route::get('provinces-limitation', [ProvinceController::class, 'limitation'])->middleware('role:manage_province,view_province_list');
@@ -404,6 +414,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('phc-services/count-phc-worker', [PhcServiceController::class, 'countPhcWorkerByPhcService'])->middleware('role:view_number_of_phc_service_phc_worker,manage_phc_service');
     Route::get('phc-services/{phcService}/entities', [PhcServiceController::class, 'getEntitiesByPhcServiceId'])->middleware('role:manage_phc_service');
     Route::post('phc-services', [PhcServiceController::class, 'store'])->middleware('role:manage_phc_service');
+    Route::get('phc-services/{phc_service}', [PhcServiceController::class, 'show'])->whereNumber('phc_service')->middleware('role:manage_phc_service,view_phc_service_list');
     Route::put('phc-services/{phc_service}', [PhcServiceController::class, 'update'])->middleware('role:manage_phc_service');
     Route::delete('phc-services/{phc_service}', [PhcServiceController::class, 'destroy'])->middleware('role:manage_phc_service');
 

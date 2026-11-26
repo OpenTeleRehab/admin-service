@@ -18,7 +18,7 @@ class RegionController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $regionIds = $request->get('ids', []);
+        $regionIds = $request->input('ids', []);
         $regions = Region::whereIn('id', $regionIds)->select('id', 'name')->get();
         return ['success' => true, 'data' => $regions];
     }

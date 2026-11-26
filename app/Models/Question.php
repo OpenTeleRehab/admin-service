@@ -8,8 +8,8 @@ use Spatie\Translatable\HasTranslations;
 use Spatie\Activitylog\Models\Activity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Question extends Model
 {
@@ -37,14 +37,14 @@ class Question extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'question_id', 'auto_translated', 'parent_id', 'suggested_lang', 'created_at', 'updated_at']);
     }
 
@@ -52,9 +52,10 @@ class Question extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(Activity $activity)
+    public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $user = Auth::user();
         if ($user->type === User::GROUP_THERAPIST) {

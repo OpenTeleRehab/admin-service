@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use OpenApi\Spec as OA;
 
 class QuestionnaireController extends Controller
 {
@@ -32,43 +33,37 @@ class QuestionnaireController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/questionnaire",
-     *     tags={"Questionnaire"},
-     *     summary="Lists questionnaire",
-     *     operationId="questionnaireList",
-     *     @OA\Parameter(
-     *         name="page_size",
-     *         in="query",
-     *         description="Limit",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/questionnaire',
+        tags: ['Questionnaire'],
+        summary: 'Lists questionnaire',
+        operationId: 'questionnaireList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'page_size',
+                in: 'query',
+                description: 'Limit',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
         $authUser = Auth::user();
-        $therapistId = $request->get('therapist_id');
-        $filter = json_decode($request->get('filter'), true);
+        $therapistId = $request->input('therapist_id');
+        $filter = json_decode($request->input('filter'), true);
 
         $query = Questionnaire::select('questionnaires.*')->where('questionnaires.parent_id', null)->where('is_survey', false);
 
@@ -109,8 +104,8 @@ class QuestionnaireController extends Controller
             $query->whereRaw("JSON_EXTRACT(LOWER(title), \"$.$locale\") LIKE ?", ['%' . strtolower($filter['search_value']) . '%']);
         }
 
-        if ($request->get('categories')) {
-            $categories = $request->get('categories');
+        if ($request->input('categories')) {
+            $categories = $request->input('categories');
             foreach ($categories as $category) {
                 $query->whereHas('categories', function ($query) use ($category) {
                     $query->where('categories.id', $category);
@@ -118,7 +113,7 @@ class QuestionnaireController extends Controller
             }
         }
 
-        $questionnaires = $query->paginate($request->get('page_size'));
+        $questionnaires = $query->paginate($request->input('page_size'));
 
         $info = [
             'current_page' => $questionnaires->currentPage(),
@@ -138,7 +133,7 @@ class QuestionnaireController extends Controller
      */
     public function store(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
 
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.questionnaire_create'];
@@ -155,7 +150,7 @@ class QuestionnaireController extends Controller
         }
 
         $files = $request->allFiles();
-        $data = json_decode($request->get('data'));
+        $data = json_decode($request->input('data'));
 
         return $this->questionnaireService->create($data, $files, $therapistId);
     }
@@ -167,12 +162,12 @@ class QuestionnaireController extends Controller
      */
     public function suggest(Request $request)
     {
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.questionnaire_suggest'];
         }
 
-        $data = json_decode($request->get('data'));
+        $data = json_decode($request->input('data'));
 
         $foundQuestionnaire = Questionnaire::find($data->id);
 
@@ -183,7 +178,7 @@ class QuestionnaireController extends Controller
 
         DB::beginTransaction();
         try {
-            $data = json_decode($request->get('data'));
+            $data = json_decode($request->input('data'));
             $questionnaire = Questionnaire::create([
                 'title' => $data->title,
                 'description' => $data->description,
@@ -244,7 +239,7 @@ class QuestionnaireController extends Controller
 
         DB::beginTransaction();
         try {
-            $data = json_decode($request->get('data'));
+            $data = json_decode($request->input('data'));
 
             $parentQuestionnaire->update([
                 'title' => $data->title,
@@ -307,39 +302,33 @@ class QuestionnaireController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/questionnaire/{id}",
-     *     tags={"Questionnaire"},
-     *     summary="Create questionnaire",
-     *     operationId="createQuestionnaire",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Questionnaire $questionnaire
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/questionnaire/{id}',
+        tags: ['Questionnaire'],
+        summary: 'Create questionnaire',
+        operationId: 'createQuestionnaire',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Questionnaire $questionnaire)
     {
         if ($questionnaire->suggested_lang) {
@@ -359,9 +348,9 @@ class QuestionnaireController extends Controller
      */
     public function update(Request $request, Questionnaire $questionnaire)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
-        $therapistId = $request->get('therapist_id');
+        $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.questionnaire_update'];
         }
@@ -371,151 +360,126 @@ class QuestionnaireController extends Controller
         }
 
         $files = $request->allFiles();
-        $data = json_decode($request->get('data'));
-        $noFileQuestions = $request->get('no_file_questions', []);
+        $data = json_decode($request->input('data'));
+        $noFileQuestions = $request->input('no_file_questions', []);
 
         return $this->questionnaireService->update($questionnaire, $data, $files, $noFileQuestions);
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/questionnaire/list/by-ids",
-     *     tags={"Questionnaire"},
-     *     summary="List questionnaire by ids",
-     *     operationId="listQuestionnaireByIds",
-     *     @OA\Parameter(
-     *         name="questionnaire_ids[]",
-     *         in="query",
-     *         description="Questionnaire id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
      */
+    #[OA\Operation\Get(
+        path: '/api/questionnaire/list/by-ids',
+        tags: ['Questionnaire'],
+        summary: 'List questionnaire by ids',
+        operationId: 'listQuestionnaireByIds',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'questionnaire_ids[]',
+                in: 'query',
+                description: 'Questionnaire id',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getByIds(Request $request)
     {
-        $questionnaireIds = $request->get('questionnaire_ids', []);
+        $questionnaireIds = $request->input('questionnaire_ids', []);
         $questionnaires = Questionnaire::withTrashed()->whereIn('id', $questionnaireIds)->get();
         return QuestionnaireResource::collection($questionnaires);
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/questionnaire/mark-as-used/by-ids",
-     *     tags={"Questionnaire"},
-     *     summary="Mark questionnaire as used by ids",
-     *     operationId="markQuestionnaireAsUsedByIds",
-     *     @OA\Parameter(
-     *         name="questionnaire_ids[]",
-     *         in="query",
-     *         description="Questionnaire id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="array",
-     *              @OA\Items( type="integer"),
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return void
      */
+    #[OA\Operation\Post(
+        path: '/api/questionnaire/mark-as-used/by-ids',
+        tags: ['Questionnaire'],
+        summary: 'Mark questionnaire as used by ids',
+        operationId: 'markQuestionnaireAsUsedByIds',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'questionnaire_ids[]',
+                in: 'query',
+                description: 'Questionnaire id',
+                required: true,
+                schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(type: 'integer')),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function markAsUsed(Request $request)
     {
-        $questionnaireIds = $request->get('questionnaire_ids', []);
-        $isUsed = $request->get('is_used');
+        $questionnaireIds = $request->input('questionnaire_ids', []);
+        $isUsed = $request->input('is_used');
         Questionnaire::whereIn('id', $questionnaireIds)
             ->update(['is_used' => $isUsed]);
     }
 
     /**
-     * @OA\Post (
-     *     path="/api/questionnaire/updateFavorite/by-therapist/{questionnaire}",
-     *     tags={"Questionnaire"},
-     *     summary="Update favorite questionnaire",
-     *     operationId="updateFavoriteQuestionnaire",
-     *     @OA\Parameter(
-     *         name="questionnaire",
-     *         in="path",
-     *         description="Questionnaire id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="is_favorite",
-     *         in="query",
-     *         description="Is favorite questionnaire",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer",
-     *              enum={0,1}
-     *          ),
-     *     ),
-     *     @OA\Parameter(
-     *         name="therapist_id",
-     *         in="query",
-     *         description="Therapist id",
-     *         required=true,
-     *          @OA\Schema(
-     *              type="integer"
-     *          ),
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Questionnaire $questionnaire
      *
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/questionnaire/updateFavorite/by-therapist/{questionnaire}',
+        tags: ['Questionnaire'],
+        summary: 'Update favorite questionnaire',
+        operationId: 'updateFavoriteQuestionnaire',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'questionnaire',
+                in: 'path',
+                description: 'Questionnaire id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'is_favorite',
+                in: 'query',
+                description: 'Is favorite questionnaire',
+                required: true,
+                schema: new OA\Schema(type: 'integer', enum: [0, 1]),
+            ),
+            new OA\Parameter(
+                name: 'therapist_id',
+                in: 'query',
+                description: 'Therapist id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function updateFavorite(Request $request, Questionnaire $questionnaire)
     {
-        $favorite = $request->get('is_favorite');
-        $therapistId = $request->get('therapist_id');
+        $favorite = $request->input('is_favorite');
+        $therapistId = $request->input('therapist_id');
 
         ContentHelper::flagFavoriteActivity($favorite, $therapistId, $questionnaire);
         return ['success' => true, 'message' => 'success_message.questionnaire_update'];
@@ -548,7 +512,7 @@ class QuestionnaireController extends Controller
      */
     public function getQuestionnaireCategoriesForOpenLibrary(Request $request)
     {
-        return QuestionnaireCategory::where('questionnaire_id', $request->get('id'))->get();
+        return QuestionnaireCategory::where('questionnaire_id', $request->input('id'))->get();
     }
 
     /**
@@ -558,7 +522,7 @@ class QuestionnaireController extends Controller
      */
     public function getQuestionnaireQuestions(Request $request)
     {
-        $questionnaires = Questionnaire::withTrashed()->findOrFail($request->get('questionnaire_id'));
+        $questionnaires = Questionnaire::withTrashed()->findOrFail($request->input('questionnaire_id'));
         return $questionnaires->questions()->get();
     }
 
@@ -569,7 +533,7 @@ class QuestionnaireController extends Controller
      */
     public function getQuestionFile(Request $request)
     {
-        $question = Question::findOrFail($request->get('question_id'));
+        $question = Question::findOrFail($request->input('question_id'));
         return $question->file()->first();
     }
 
@@ -580,7 +544,7 @@ class QuestionnaireController extends Controller
      */
     public function getQuestionAnswers(Request $request)
     {
-        $question = Question::findOrFail($request->get('question_id'));
+        $question = Question::findOrFail($request->input('question_id'));
         return $question->answers()->get();
     }
 
@@ -591,8 +555,8 @@ class QuestionnaireController extends Controller
      */
     public function getById(Request $request)
     {
-        $questionnaireId = $request->get('id');
-        $questionnaire = Questionnaire::find($questionnaireId);
+        $questionnaireId = $request->input('id');
+        $questionnaire = Questionnaire::withTrashed()->find($questionnaireId);
         return new QuestionnaireResource($questionnaire);
     }
 
@@ -605,7 +569,7 @@ class QuestionnaireController extends Controller
     {
         $questionnaires = Questionnaire::where('is_survey', false)
             ->where(function ($query) use ($request) {
-                $query->where('therapist_id', $request->get('therapist_id'))
+                $query->where('therapist_id', $request->input('therapist_id'))
                     ->orWhere('therapist_id', null);
             })->get();
         return QuestionnaireResource::collection($questionnaires);
@@ -618,7 +582,7 @@ class QuestionnaireController extends Controller
      */
     public function getByClinicAdmin(Request $request)
     {
-        $clinicAdmin = User::findOrFail($request->get('clinic_admin_id'));
+        $clinicAdmin = User::findOrFail($request->input('clinic_admin_id'));
         $access_token = Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE);
         $response = Http::withToken($access_token)->get(env('THERAPIST_SERVICE_URL') . '/therapist/list/by-clinic-id', [
             'clinic_id' => $clinicAdmin->clinic_id,
@@ -640,7 +604,7 @@ class QuestionnaireController extends Controller
      */
     public function getByCountryAdmin(Request $request)
     {
-        $countryAdmin = User::findOrFail($request->get('country_admin_id'));
+        $countryAdmin = User::findOrFail($request->input('country_admin_id'));
         $access_token = Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE);
         $response = Http::withToken($access_token)->get(env('THERAPIST_SERVICE_URL') . '/therapist/list/by-country-id', [
             'country_id' => $countryAdmin->country_id,
@@ -662,7 +626,7 @@ class QuestionnaireController extends Controller
      */
     public function getByRegionalAdmin(Request $request)
     {
-        $regionalAdmin = User::findOrFail($request->get('regional_admin_id'));
+        $regionalAdmin = User::findOrFail($request->input('regional_admin_id'));
         $access_token = Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE);
         $response = Http::withToken($access_token)->get(env('THERAPIST_SERVICE_URL') . '/therapist/list/by-region-ids', [
             'region_ids' => $regionalAdmin->regions()->pluck('id')->all(),

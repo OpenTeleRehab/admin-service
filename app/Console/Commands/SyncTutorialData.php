@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Helpers\GlobalDataSyncHelper;
+use App\Helpers\HtmlSanitizer;
 use App\Models\File;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -64,7 +65,8 @@ class SyncTutorialData extends Command
                 self::deleteFilesByIds($oldFileIds);
             }
             $decodedContent = json_decode(json_encode($globalTutorial->content), true);
-            $newContent = self::mapContentFiles($decodedContent);
+            // Written via DB::table (bypasses the model mutator), so sanitize here.
+            $newContent = HtmlSanitizer::cleanTranslations(self::mapContentFiles($decodedContent));
 
             // Upsert tutorial
             DB::table('guidances')->updateOrInsert(

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Imports\ImportDisease;
 use App\Imports\ImportExercise;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
 
@@ -18,7 +19,7 @@ class ImportController extends Controller
      */
     public function importExercises(Request $request)
     {
-        if (!$request->has('file')) {
+        if (!$this->isValidSpreadsheet($request)) {
             return ['success' => false, 'message' => 'error_message.exercise_bulk_upload'];
         }
 
@@ -51,7 +52,7 @@ class ImportController extends Controller
      */
     public function importDiseases(Request $request)
     {
-        if (!$request->has('file')) {
+        if (!$this->isValidSpreadsheet($request)) {
             return ['success' => false, 'message' => 'error_message.disease_upload'];
         }
 
@@ -69,5 +70,19 @@ class ImportController extends Controller
                 'message' => 'error_message.disease_upload'
             ];
         }
+    }
+
+    /**
+     * Only accept Excel spreadsheets, checked against the file content (not just the name).
+     *
+     * @param \Illuminate\Http\Request $request
+     *
+     * @return bool
+     */
+    private function isValidSpreadsheet(Request $request)
+    {
+        return Validator::make($request->all(), [
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'extensions:xlsx,xls'],
+        ])->passes();
     }
 }

@@ -22,8 +22,8 @@ class ExportController extends Controller
         $user = Auth::user();
         $jobId = Str::uuid();
 
-        $lang = $request->get('lang', 'en');
-        $type = $request->get('type');
+        $lang = $request->input('lang', 'en');
+        $type = $request->input('type');
 
         $country = $request->header('country');
 
@@ -36,8 +36,8 @@ class ExportController extends Controller
         $externalExport = false;
 
         if ($type === self::TYPE_PATIENT_RAW_DATA) {
-            $payload['search_value'] = $request->get('search_value');
-            $payload['filters'] = $request->get('filters');
+            $payload['search_value'] = $request->input('search_value');
+            $payload['filters'] = $request->input('filters');
             $payload['user_type'] = $user->type;
             $payload['country'] = $user->country_id;
             $payload['clinic'] = $user->clinic_id;

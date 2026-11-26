@@ -13,7 +13,7 @@ class MfaSettingController extends Controller
 {
     public function getMfaSettingsForTherapistService(Request $request)
     {
-        $excludeId = $request->get('exclude_id');
+        $excludeId = $request->input('exclude_id');
         $organization = MfaSettingHelper::getOrganization();
         $query = MfaSetting::whereIn('role', [User::GROUP_THERAPIST, User::GROUP_PHC_WORKER])
             ->whereJsonContains('organizations', $organization->id);
@@ -29,7 +29,7 @@ class MfaSettingController extends Controller
 
     public function destroy($id)
     {
-        activity()->withoutLogs(function () use ($id) {
+        activity()->withoutLogging(function () use ($id) {
             MfaSetting::findOrFail($id)->delete();
         });
 

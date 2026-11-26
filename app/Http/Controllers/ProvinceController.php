@@ -7,7 +7,11 @@ use App\Helpers\KeycloakHelper;
 use App\Helpers\LimitationHelper;
 use App\Http\Resources\EntitiesByProvinceResource;
 use App\Http\Resources\ProvinceResource;
+use App\Jobs\SyncUserRegionProvince;
+use App\Jobs\ApplyUserMfaSetting;
+use App\Models\Clinic;
 use App\Models\Forwarder;
+use App\Models\PhcService;
 use App\Models\Province;
 use App\Models\Region;
 use App\Models\Survey;
@@ -18,55 +22,48 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class ProvinceController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/provinces",
-     *     tags={"Province"},
-     *     summary="List of provinces",
-     *     operationId="getProvinces",
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(
-     *                 property="data",
-     *                 type="array",
-     *                 @OA\Items(
-     *                     type="object",
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="region_id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="Province Name"),
-     *                     @OA\Property(property="therapist_limit", type="integer", example=10),
-     *                     @OA\Property(property="phc_worker_limit", type="integer", example=15)
-     *                 )
-     *             )
-     *         )
-     *     )
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      */
+    #[OA\Operation\Get(
+        path: '/api/provinces',
+        tags: ['Province'],
+        summary: 'List of provinces',
+        operationId: 'getProvinces',
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
+                        new OA\Property(
+                            property: 'data',
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
+                                type: 'object',
+                                properties: [
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
+                                    new OA\Property(property: 'therapist_limit', schema: new OA\Schema(type: 'integer', example: 10)),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
+                                ],
+                            )),
+                        ),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function index(Request $request)
     {
-        $user = Auth::user();
-        $query = Province::query();
-        $searchValue = $request->get('search_value');
-        $pageSize = $request->get('page_size', 999999);
-
-        if ($user->type === User::ADMIN_GROUP_COUNTRY_ADMIN) {
-            $query->whereHas('region', function ($q) use ($user) {
-                $q->where('country_id', $user->country_id);
-            });
-        }
-
-        if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
-            $regionIds = $user->regions->pluck('id')->toArray();
-            $query = Province::whereIn('region_id', $regionIds);
-        }
+        $query = $this->scopedQuery();
+        $searchValue = $request->input('search_value');
+        $pageSize = $request->input('page_size', 999999);
 
         if ($searchValue) {
             $query->where('name', 'like', '%' . $searchValue . '%');
@@ -78,32 +75,38 @@ class ProvinceController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/provinces-by-region",
-     *     tags={"Province"},
-     *     summary="List of all provinces by user region",
-     *     operationId="getAllProvincesByRegion",
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(
-     *                 property="data",
-     *                 type="array",
-     *                 @OA\Items(
-     *                     type="object",
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="region_id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="Province Name"),
-     *                     @OA\Property(property="therapist_limit", type="integer", example=10),
-     *                     @OA\Property(property="phc_worker_limit", type="integer", example=15)
-     *                 )
-     *             )
-     *         )
-     *     )
-     * )
+     * @return \Illuminate\Http\JsonResponse
      */
+    #[OA\Operation\Get(
+        path: '/api/provinces-by-region',
+        tags: ['Province'],
+        summary: 'List of all provinces by user region',
+        operationId: 'getAllProvincesByRegion',
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
+                        new OA\Property(
+                            property: 'data',
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
+                                type: 'object',
+                                properties: [
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
+                                    new OA\Property(property: 'therapist_limit', schema: new OA\Schema(type: 'integer', example: 10)),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
+                                ],
+                            )),
+                        ),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function getByUserRegion()
     {
         $user = Auth::user();
@@ -118,37 +121,48 @@ class ProvinceController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/provinces",
-     *     tags={"Province"},
-     *     summary="Create a province",
-     *     operationId="createProvince",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name","therapist_limit","phc_worker_limit"},
-     *             @OA\Property(property="name", type="string", description="Province name"),
-     *             @OA\Property(property="therapist_limit", type="integer", description="Therapist limit", minimum=1),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=1)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean"),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     @OA\Response(response=404, description="Resource not found"),
-     *     security={{"oauth2_security": {}}}
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/provinces',
+        tags: ['Province'],
+        summary: 'Create a province',
+        operationId: 'createProvince',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['name', 'therapist_limit', 'phc_worker_limit'],
+                properties: [
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Province name')),
+                    new OA\Property(
+                        property: 'therapist_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 1),
+                    ),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource not found'),
+        ],
+    )]
     public function store(Request $request)
     {
         $user = Auth::user();
@@ -190,38 +204,83 @@ class ProvinceController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/provinces/{id}",
-     *     tags={"Province"},
-     *     summary="Update the province",
-     *     operationId="updateProvince",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name","therapist_limit","phc_worker_limit"},
-     *             @OA\Property(property="name", type="string", description="Province name"),
-     *             @OA\Property(property="therapist_limit", type="integer", description="Therapist limit", minimum=1),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=1)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean"),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     @OA\Response(response=404, description="Resource not found"),
-     *     security={{"oauth2_security": {}}}
-     * )
+     * @param int $id
      *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function show($id)
+    {
+        $province = $this->scopedQuery()->findOrFail($id);
+
+        return response()->json(['success' => true, 'data' => new ProvinceResource($province)]);
+    }
+
+    /**
+     * Provinces visible to the authenticated user.
+     */
+    private function scopedQuery()
+    {
+        $user = Auth::user();
+        $query = Province::query();
+
+        if ($user->type === User::ADMIN_GROUP_COUNTRY_ADMIN) {
+            $query->whereHas('region', function ($q) use ($user) {
+                $q->where('country_id', $user->country_id);
+            });
+        }
+
+        if ($user->type === User::ADMIN_GROUP_REGIONAL_ADMIN) {
+            $regionIds = $user->regions->pluck('id')->toArray();
+            $query = Province::whereIn('region_id', $regionIds);
+        }
+
+        return $query;
+    }
+
+    /**
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Province $province
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/provinces/{id}',
+        tags: ['Province'],
+        summary: 'Update the province',
+        operationId: 'updateProvince',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['name', 'therapist_limit', 'phc_worker_limit'],
+                properties: [
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Province name')),
+                    new OA\Property(
+                        property: 'therapist_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'Therapist limit', minimum: 1),
+                    ),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource not found'),
+        ],
+    )]
     public function update(Request $request, Province $province)
     {
 
@@ -282,43 +341,62 @@ class ProvinceController extends Controller
 
         $province->update($validatedData);
 
+        if ($province->wasChanged('region_id')) {
+            // Rehab services store their own region, keep it in step with the province.
+            Clinic::where('province_id', $province->id)->update(['region_id' => $province->region_id]);
+
+            User::where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                ->whereIn('clinic_id', Clinic::where('province_id', $province->id)->select('id'))
+                ->update(['region_id' => $province->region_id]);
+
+            User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->whereIn('phc_service_id', PhcService::where('province_id', $province->id)->select('id'))
+                ->update(['region_id' => $province->region_id]);
+
+            $movedAdminIds = User::where(function ($query) use ($province) {
+                $query->where('type', User::ADMIN_GROUP_CLINIC_ADMIN)
+                    ->whereIn('clinic_id', Clinic::where('province_id', $province->id)->select('id'));
+            })->orWhere(function ($query) use ($province) {
+                $query->where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                    ->whereIn('phc_service_id', PhcService::where('province_id', $province->id)->select('id'));
+            })->pluck('id')->all();
+
+            ApplyUserMfaSetting::dispatchIf(!empty($movedAdminIds), $movedAdminIds);
+
+            SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PROVINCE, $province->id);
+        }
+
         return response()->json(['message' => 'province.success_message.update'], 200);
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/provinces/{id}",
-     *     tags={"Province"},
-     *     summary="Delete province",
-     *     operationId="deleteProvince",
-     *      @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Province id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Language $language
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/provinces/{id}',
+        tags: ['Province'],
+        summary: 'Delete province',
+        operationId: 'deleteProvince',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Province id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Province $province)
     {
         $provinceId = $province->id;

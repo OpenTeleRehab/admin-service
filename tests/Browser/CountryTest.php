@@ -2,24 +2,23 @@
 
 namespace Tests\Browser;
 
+use PHPUnit\Framework\Attributes\Group;
 use App\Models\Country;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * @group CountryTest
- *
  * @return void
  */
+#[Group('CountryTest')]
 class CountryTest extends DuskTestCase
 {
 
     /**
-     * @group ListCountryTest
-     *
      * @return void
      */
+    #[Group('ListCountryTest')]
     public function testListCountry()
     {
         $this->browse(function (Browser $browser) {
@@ -33,10 +32,9 @@ class CountryTest extends DuskTestCase
     }
 
     /**
-     * @group CreateCountryTest
-     *
      * @return void
      */
+    #[Group('CreateCountryTest')]
     public function testCreateCountry()
     {
         $this->browse(function (Browser $browser) {
@@ -54,10 +52,9 @@ class CountryTest extends DuskTestCase
     }
 
     /**
-     * @group EditCountryTest
-     *
      * @return void
      */
+    #[Group('EditCountryTest')]
     public function testEditCountry()
     {
         $this->browse(function (Browser $browser) {

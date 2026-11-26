@@ -18,7 +18,7 @@ class ProvinceController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $provinceIds = $request->get('ids', []);
+        $provinceIds = $request->input('ids', []);
         $provinces = Province::whereIn('id', $provinceIds)->select('id', 'name')->get();
         return ['success' => true, 'data' => $provinces];
     }

@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use App\Models\ExtendActivity;
 
 class File extends Model
@@ -35,14 +35,14 @@ class File extends Model
     /**
      * Get the options for activity logging.
      *
-     * @return \Spatie\Activitylog\LogOptions
+     * @return \Spatie\Activitylog\Support\LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->logExcept(['id', 'metadata', 'created_at', 'updated_at']);
     }
 
@@ -50,9 +50,10 @@ class File extends Model
      * Modify the activity properties before it is saved.
      *
      * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
      * @return void
      */
-    public function tapActivity(Activity $activity)
+    public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $user = Auth::user();
         if ($user->type === User::GROUP_THERAPIST) {
@@ -78,6 +79,9 @@ class File extends Model
         self::deleting(function ($file) {
             try {
                 Storage::delete($file->path);
+                if ($file->thumbnail && !File::where('thumbnail', $file->thumbnail)->where('id', '<>', $file->id)->exists()) {
+                    Storage::delete($file->thumbnail);
+                }
             } catch (\Exception $e) {
                 Log::error($e->getMessage());
             }

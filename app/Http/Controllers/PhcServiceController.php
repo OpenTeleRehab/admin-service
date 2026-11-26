@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Helpers\JsonColumnHelper;
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\PhcServiceResource;
+use App\Jobs\SyncUserRegionProvince;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Models\PhcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,63 +21,60 @@ use App\Models\UserSurvey;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class PhcServiceController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/phc-service",
-     *     tags={"PHC Service"},
-     *     summary="List of phc services",
-     *     operationId="getPhcServices",
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(
-     *                 property="data",
-     *                 type="array",
-     *                 @OA\Items(
-     *                     type="object",
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="region_id", type="integer", example=1),
-     *                     @OA\Property(property="province_id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="Province Name"),
-     *                    @OA\Property(property="phone_number", type="string", example="1234567890"),
-     *                     @OA\Property(property="phc_worker_limit", type="integer", example=15)
-     *                 )
-     *             )
-     *         )
-     *     )
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      */
+    #[OA\Operation\Get(
+        path: '/api/phc-service',
+        tags: ['PHC Service'],
+        summary: 'List of phc services',
+        operationId: 'getPhcServices',
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean', example: true)),
+                        new OA\Property(
+                            property: 'data',
+                            schema: new OA\Schema(type: 'array', items: new OA\Schema\Items(
+                                type: 'object',
+                                properties: [
+                                    new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'region_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', example: 1)),
+                                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', example: 'Province Name')),
+                                    new OA\Property(
+                                        property: 'phone_number',
+                                        schema: new OA\Schema(type: 'string', example: '1234567890'),
+                                    ),
+                                    new OA\Property(property: 'phc_worker_limit', schema: new OA\Schema(type: 'integer', example: 15)),
+                                ],
+                            )),
+                        ),
+                    ],
+                ),
+            ),
+        ],
+    )]
     public function index(Request $request)
     {
-        $searchValue = $request->get('search_value');
-        $pageSize = $request->get('page_size');
+        $searchValue = $request->input('search_value');
+        $pageSize = $request->input('page_size');
 
-        $user = Auth::user();
-        $limitRegionIds = $user->regions->pluck('id')->toArray();
-
-        if ($user->region_id) {
-            $limitRegionIds[] = $user->region_id;
-        }
-
-        $limitRegionIds = array_unique($limitRegionIds);
-
-        $query = PhcService::whereHas('province', function ($query) use ($limitRegionIds) {
-            $query->whereIn('region_id', $limitRegionIds);
-        });
+        $query = $this->scopedQuery();
 
         if ($searchValue) {
             $query->where('phc_services.name', 'like', '%' . $searchValue . '%');
         }
 
         if ($request->has('filters')) {
-            $filters = $request->get('filters');
+            $filters = $request->input('filters');
             $query->where(function ($query) use ($filters) {
                 foreach ($filters as $filter) {
                     $filterObj = json_decode($filter);
@@ -98,39 +97,47 @@ class PhcServiceController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/phc-service",
-     *     tags={"PHC Service"},
-     *     summary="Create a phc service",
-     *     operationId="createPhcService",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name","province_id","phone_number","dial_code","phc_worker_limit"},
-     *             @OA\Property(property="name", type="string", description="Phc service name"),
-     *             @OA\Property(property="province_id", type="integer", description="Province id"),
-     *             @OA\Property(property="phone_number", type="string", description="Phone number"),
-     *             @OA\Property(property="dial_code", type="string", description="Dial code"),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=1)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean"),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     @OA\Response(response=404, description="Resource not found"),
-     *     security={{"oauth2_security": {}}}
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/phc-service',
+        tags: ['PHC Service'],
+        summary: 'Create a phc service',
+        operationId: 'createPhcService',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['name', 'province_id', 'phone_number', 'dial_code', 'phc_worker_limit'],
+                properties: [
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'Phc service name')),
+                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', description: 'Province id')),
+                    new OA\Property(property: 'phone_number', schema: new OA\Schema(type: 'string', description: 'Phone number')),
+                    new OA\Property(property: 'dial_code', schema: new OA\Schema(type: 'string', description: 'Dial code')),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource not found'),
+        ],
+    )]
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -153,40 +160,79 @@ class PhcServiceController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/phc-service/{id}",
-     *     tags={"PHC Service"},
-     *     summary="Update the phc service",
-     *     operationId="updatePhcService",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name","province_id","phone_number","dial_code","phc_worker_limit"},
-     *             @OA\Property(property="name", type="string", description="PHC service name"),
-     *             @OA\Property(property="province_id", type="integer", description="Province id"),
-     *             @OA\Property(property="phone_number", type="string", description="Phone number"),
-     *             @OA\Property(property="dial_code", type="string", description="Dial code"),
-     *             @OA\Property(property="phc_worker_limit", type="integer", description="PHC worker limit", minimum=1)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful operation",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean"),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     @OA\Response(response=404, description="Resource not found"),
-     *     security={{"oauth2_security": {}}}
-     * )
+     * @param int $id
      *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function show($id)
+    {
+        $phcService = $this->scopedQuery()->findOrFail($id);
+
+        return response()->json(['data' => new PhcServiceResource($phcService)]);
+    }
+
+    /**
+     * PHC services visible to the authenticated user.
+     */
+    private function scopedQuery()
+    {
+        $user = Auth::user();
+        $limitRegionIds = $user->regions->pluck('id')->toArray();
+
+        if ($user->region_id) {
+            $limitRegionIds[] = $user->region_id;
+        }
+
+        $limitRegionIds = array_unique($limitRegionIds);
+
+        return PhcService::whereHas('province', function ($query) use ($limitRegionIds) {
+            $query->whereIn('region_id', $limitRegionIds);
+        });
+    }
+
+    /**
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Province $province
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/phc-service/{id}',
+        tags: ['PHC Service'],
+        summary: 'Update the phc service',
+        operationId: 'updatePhcService',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType\Json(
+                required: ['name', 'province_id', 'phone_number', 'dial_code', 'phc_worker_limit'],
+                properties: [
+                    new OA\Property(property: 'name', schema: new OA\Schema(type: 'string', description: 'PHC service name')),
+                    new OA\Property(property: 'province_id', schema: new OA\Schema(type: 'integer', description: 'Province id')),
+                    new OA\Property(property: 'phone_number', schema: new OA\Schema(type: 'string', description: 'Phone number')),
+                    new OA\Property(property: 'dial_code', schema: new OA\Schema(type: 'string', description: 'Dial code')),
+                    new OA\Property(
+                        property: 'phc_worker_limit',
+                        schema: new OA\Schema(type: 'integer', description: 'PHC worker limit', minimum: 1),
+                    ),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Successful operation',
+                content: new OA\MediaType\Json(
+                    properties: [
+                        new OA\Property(property: 'success', schema: new OA\Schema(type: 'boolean')),
+                        new OA\Property(property: 'message', schema: new OA\Schema(type: 'string')),
+                    ],
+                ),
+            ),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+            new OA\Response(response: 404, description: 'Resource not found'),
+        ],
+    )]
     public function update(Request $request, PhcService $phcService)
     {
         $validatedData = $request->validate([
@@ -218,43 +264,52 @@ class PhcServiceController extends Controller
 
         $phcService->update($validatedData);
 
+        if ($phcService->wasChanged('province_id')) {
+            User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->where('phc_service_id', $phcService->id)
+                ->update(['region_id' => Province::find($phcService->province_id)?->region_id]);
+
+            $phcServiceAdminIds = User::where('type', User::ADMIN_GROUP_PHC_SERVICE_ADMIN)
+                ->where('phc_service_id', $phcService->id)
+                ->pluck('id')
+                ->all();
+
+            ApplyUserMfaSetting::dispatchIf(!empty($phcServiceAdminIds), $phcServiceAdminIds);
+
+            SyncUserRegionProvince::dispatch(SyncUserRegionProvince::ENTITY_PHC_SERVICE, $phcService->id);
+        }
+
         return response()->json(['message' => 'phc_service.success_message.update'], 200);
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/phc-service/{id}",
-     *     tags={"PHC Service"},
-     *     summary="Delete PHC Service",
-     *     operationId="deletePhcService",
-     *      @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="PHC Service id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Language $language
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/phc-service/{id}',
+        tags: ['PHC Service'],
+        summary: 'Delete PHC Service',
+        operationId: 'deletePhcService',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'PHC Service id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(PhcService $phcService)
     {
         $phcServiceId = $phcService->id;
@@ -330,43 +385,37 @@ class PhcServiceController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/phc-service/phc-worker-limit/count/by-province",
-     *     tags={"PHC Service"},
-     *     summary="Total PHC worker limit by province",
-     *     operationId="totalPhcWorkerLimit",
-     *     @OA\Parameter(
-     *         name="province_id",
-     *         in="query",
-     *         description="Province id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/phc-service/phc-worker-limit/count/by-province',
+        tags: ['PHC Service'],
+        summary: 'Total PHC worker limit by province',
+        operationId: 'totalPhcWorkerLimit',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'province_id',
+                in: 'query',
+                description: 'Province id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function countPhcWorkerLimitByProvince(Request $request)
     {
-        $provinceId = $request->get('provinceId');
+        $provinceId = $request->input('provinceId');
         $query = PhcService::where('province_id', $provinceId);
         if ($request->has('phcServiceId')) {
-            $phcServiceId = $request->get('phcServiceId');
+            $phcServiceId = $request->input('phcServiceId');
             $query->where('id', '!=', $phcServiceId);
         }
 
@@ -386,7 +435,7 @@ class PhcServiceController extends Controller
      */
     public function getByProvince(Request $request)
     {
-        $province = Province::findOrFail($request->get('province_id'));
+        $province = Province::findOrFail($request->input('province_id'));
         $phcServices = $province->phcServices;
 
         return response()->json(['data' => PhcServiceResource::collection($phcServices)], 200);
@@ -411,31 +460,25 @@ class PhcServiceController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/phc-services/count-phc-worker",
-     *     tags={"PHC Service"},
-     *     summary="Total PHC worker by PHC service",
-     *     operationId="totalPhcWorkerByPhcService",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/phc-services/count-phc-worker',
+        tags: ['PHC Service'],
+        summary: 'Total PHC worker by PHC service',
+        operationId: 'totalPhcWorkerByPhcService',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function countPhcWorkerByPhcService(Request $request)
     {
-        $phcServiceId = Auth::user()->phc_service_id ?? $request->get('phc_service_id');
+        $phcServiceId = Auth::user()->phc_service_id ?? $request->input('phc_service_id');
 
         $phcWorkerData = $this->countPhcWorker($phcServiceId);
 
@@ -509,7 +552,7 @@ class PhcServiceController extends Controller
      */
     public function getById(Request $request)
     {
-        $phcService = PhcService::find($request->get('id'));
+        $phcService = PhcService::find($request->input('id'));
         if (!$phcService) {
             return response()->json(['message' => 'PHC Service not found'], 404);
         }

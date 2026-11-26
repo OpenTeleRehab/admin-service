@@ -15,12 +15,23 @@ class OrganizationController extends Controller
     /**
      * @return array
      */
-    public function index()
+    public function index(Request $request)
     {
         $query = Organization::query();
         if (Auth::user()->type === User::ADMIN_GROUP_ORG_ADMIN) {
             $query->where('sub_domain_name', env('APP_NAME'));
         }
+
+        if ($request->has('page_size')) {
+            $organizations = $query->paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return [
+                'success' => true,
+                'data' => OrganizationResource::collection($organizations),
+                'total' => $organizations->total(),
+                'current_page' => $organizations->currentPage(),
+            ];
+        }
+
         $organizations = $query->get();
 
         return ['success' => true, 'data' => OrganizationResource::collection($organizations)];
@@ -129,7 +140,7 @@ class OrganizationController extends Controller
      */
     public function getOrganization(Request $request)
     {
-        return Organization::where('sub_domain_name', $request->get('sub_domain'))->firstOrFail();
+        return Organization::where('sub_domain_name', $request->input('sub_domain'))->firstOrFail();
     }
 
     /**
@@ -139,7 +150,7 @@ class OrganizationController extends Controller
      */
     public function getTherapistAndTreatmentLimit(Request $request)
     {
-        $org = Organization::where('sub_domain_name', $request->get('org_name'))->firstOrFail();
+        $org = Organization::where('sub_domain_name', $request->input('org_name'))->firstOrFail();
 
         return [
             'success' => true,
@@ -158,7 +169,7 @@ class OrganizationController extends Controller
      */
     public function getTherapistAndMaxSms(Request $request)
     {
-        $org = Organization::where('sub_domain_name', $request->get('org_name'))->firstOrFail();
+        $org = Organization::where('sub_domain_name', $request->input('org_name'))->firstOrFail();
 
         return [
             'success' => true,
@@ -185,8 +196,8 @@ class OrganizationController extends Controller
      */
     public function updateOrganizationStatus(Request $request)
     {
-        $status = $request->get('status');
-        $email = $request->get('email');
+        $status = $request->input('status');
+        $email = $request->input('email');
 
         $organization = Organization::where('admin_email', $email)->first();
 

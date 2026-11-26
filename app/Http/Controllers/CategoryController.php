@@ -9,45 +9,40 @@ use App\Http\Resources\CategoryTreeResource;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class CategoryController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/category",
-     *     tags={"Category"},
-     *     summary="Lists all categories by type",
-     *     operationId="categoryList",
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="Category type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/category',
+        tags: ['Category'],
+        summary: 'Lists all categories by type',
+        operationId: 'categoryList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'Category type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index(Request $request)
     {
-        $categories = Category::where('type', $request->get('type'))->get();
+        $categories = Category::where('type', $request->input('type'))->get();
 
         return [
             'success' => true,
@@ -66,73 +61,61 @@ class CategoryController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/category",
-     *     tags={"Category"},
-     *     summary="Create category",
-     *     operationId="createCategory",
-     *     @OA\Parameter(
-     *         name="current_category",
-     *         in="query",
-     *         description="Parent category id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="category",
-     *         in="query",
-     *         description="Category name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="Category type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *      @OA\Parameter(
-     *         name="category_value",
-     *         in="query",
-     *         description="Sub category name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/category',
+        tags: ['Category'],
+        summary: 'Create category',
+        operationId: 'createCategory',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'current_category',
+                in: 'query',
+                description: 'Parent category id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'category',
+                in: 'query',
+                description: 'Category name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'Category type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'category_value',
+                in: 'query',
+                description: 'Sub category name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
-        if ($request->get('current_category')) {
-            $parentCategory = Category::find($request->get('current_category'));
+        if ($request->input('current_category')) {
+            $parentCategory = Category::find($request->input('current_category'));
         } else {
             $parentCategory = Category::create([
-                'title' => $request->get('category'),
-                'type' => $request->get('type'),
+                'title' => $request->input('category'),
+                'type' => $request->input('type'),
             ]);
 
             // Add automatic translation for Category.
@@ -143,12 +126,12 @@ class CategoryController extends Controller
             }
         }
 
-        $subCategoryTitles = explode(';', $request->get('category_value', ''));
+        $subCategoryTitles = explode(';', $request->input('category_value', ''));
         foreach ($subCategoryTitles as $subCategoryTitle) {
             if (trim($subCategoryTitle)) {
                 $category = Category::create([
                     'title' => $subCategoryTitle,
-                    'type' => $request->get('type'),
+                    'type' => $request->input('type'),
                     'parent_id' => $parentCategory->id,
                 ]);
 
@@ -165,63 +148,53 @@ class CategoryController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/category/{id}",
-     *     tags={"Category"},
-     *     summary="Update category",
-     *     operationId="updateCategory",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Category id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="category",
-     *         in="query",
-     *         description="Category name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      * @param \App\Models\Category $category
      *
      * @return array
      */
+    #[OA\Operation\Put(
+        path: '/api/category/{id}',
+        tags: ['Category'],
+        summary: 'Update category',
+        operationId: 'updateCategory',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Category id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'category',
+                in: 'query',
+                description: 'Category name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, Category $category)
     {
-        LanguageHelper::validateAssignedLanguage($request->get('lang'));
+        LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $category->fill([
-            'title' => $request->get('category'),
+            'title' => $request->input('category'),
         ]);
 
         // Remove auto translation flag.
@@ -235,41 +208,35 @@ class CategoryController extends Controller
     }
 
     /**
-     * @OA\Get(
-     *     path="/api/category-tree",
-     *     tags={"Category"},
-     *     summary="List category tree data by type",
-     *     operationId="categoryTreeDataList",
-     *     @OA\Parameter(
-     *         name="type",
-     *         in="query",
-     *         description="Category type",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/category-tree',
+        tags: ['Category'],
+        summary: 'List category tree data by type',
+        operationId: 'categoryTreeDataList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'type',
+                in: 'query',
+                description: 'Category type',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function getCategoryTreeData(Request $request)
     {
-        $categories = Category::where('type', $request->get('type'))
+        $categories = Category::where('type', $request->input('type'))
             ->where('parent_id', null)
             ->get();
 
@@ -288,39 +255,33 @@ class CategoryController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/category/{id}",
-     *     tags={"Category"},
-     *     summary="Delete category",
-     *     operationId="deleteCategory",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Category id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \App\Models\Category $category
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/category/{id}',
+        tags: ['Category'],
+        summary: 'Delete category',
+        operationId: 'deleteCategory',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Category id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(Category $category)
     {
         if (!$category->isUsed()) {

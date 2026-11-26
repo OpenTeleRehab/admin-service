@@ -18,7 +18,7 @@ class CountryController extends Controller
      */
     public function getByIds(Request $request)
     {
-        $countryIds = $request->get('ids', []);
+        $countryIds = $request->input('ids', []);
         $countries = Country::whereIn('id', $countryIds)->select('id', 'name')->get();
         return ['success' => true, 'data' => $countries];
     }

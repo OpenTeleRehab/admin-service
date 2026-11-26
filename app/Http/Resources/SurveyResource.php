@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Language;
+use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class SurveyResource extends JsonResource
@@ -15,7 +16,7 @@ class SurveyResource extends JsonResource
      */
     public function toArray($request)
     {
-        $language = Language::find($request->get('lang'));
+        $language = Language::find($request->input('lang'));
         if ($language && $this->questionnaire) {
             $this->questionnaire->setLocale($language->code);
         }
@@ -40,6 +41,12 @@ class SurveyResource extends JsonResource
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
             'frequency' => $this->frequency,
+            // Only in the published list for a user: when they last skipped it (UTC), so the mobile app can wait its
+            // frequency before showing it again, also after a reinstall or on another device
+            'skipped_at' => $this->whenHas(
+                'skipped_at',
+                fn ($value) => $value ? Carbon::parse($value, 'UTC')->toIso8601ZuluString() : null
+            ),
         ];
     }
 }

@@ -11,31 +11,26 @@ use App\Models\HealthConditionGroup;
 use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Spec as OA;
 
 class HealthConditionGroupController extends Controller
 {
     /**
-     * @OA\Get(
-     *     path="/api/health-condition-group",
-     *     tags={"HealthConditionGroup"},
-     *     summary="Lists all health condition groups",
-     *     operationId="healthConditionGroupList",
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @return array
      */
+    #[OA\Operation\Get(
+        path: '/api/health-condition-group',
+        tags: ['HealthConditionGroup'],
+        summary: 'Lists all health condition groups',
+        operationId: 'healthConditionGroupList',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function index()
     {
         $healthConditionGroups = HealthConditionGroup::all();
@@ -65,63 +60,53 @@ class HealthConditionGroupController extends Controller
     }
 
     /**
-     * @OA\Post(
-     *     path="/api/health-condition-group",
-     *     tags={"HealthConditionGroup"},
-     *     summary="Create health condition group",
-     *     operationId="createHealthConditionGroup",
-     *     @OA\Parameter(
-     *          name="current_health_condition_group",
-     *          in="query",
-     *          description="Parent health condition group id",
-     *          required=false,
-     *          @OA\Schema(
-     *              type="integer"
-     *          )
-     *      ),
-     *     @OA\Parameter(
-     *         name="health_condition_group",
-     *         in="query",
-     *         description="Health condition group name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *      @OA\Parameter(
-     *         name="health_condition_value",
-     *         in="query",
-     *         description="Health condition name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param \Illuminate\Http\Request $request
      *
      * @return array
      */
+    #[OA\Operation\Post(
+        path: '/api/health-condition-group',
+        tags: ['HealthConditionGroup'],
+        summary: 'Create health condition group',
+        operationId: 'createHealthConditionGroup',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'current_health_condition_group',
+                in: 'query',
+                description: 'Parent health condition group id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'health_condition_group',
+                in: 'query',
+                description: 'Health condition group name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'health_condition_value',
+                in: 'query',
+                description: 'Health condition name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function store(Request $request)
     {
-        if ($request->get('current_health_condition_group')) {
-            $parent = HealthConditionGroup::find($request->get('current_health_condition_group'));
+        if ($request->input('current_health_condition_group')) {
+            $parent = HealthConditionGroup::find($request->input('current_health_condition_group'));
         } else {
             $parent = HealthConditionGroup::create([
-                'title' => $request->get('health_condition_group'),
+                'title' => $request->input('health_condition_group'),
             ]);
 
             // Add automatic translation for Health Condition Group.
@@ -132,7 +117,7 @@ class HealthConditionGroupController extends Controller
             }
         }
 
-        $healthConditionTitles = explode(';', $request->get('health_condition_value', ''));
+        $healthConditionTitles = explode(';', $request->input('health_condition_value', ''));
         foreach ($healthConditionTitles as $healthConditionTitle) {
             if (trim($healthConditionTitle)) {
                 $healthCondition = HealthCondition::create([
@@ -153,61 +138,51 @@ class HealthConditionGroupController extends Controller
     }
 
     /**
-     * @OA\Put(
-     *     path="/api/health-condition-group/{id}",
-     *     tags={"HealthConditionGroup"},
-     *     summary="Update health condition group",
-     *     operationId="updateHealthConditionGroup",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Health condition group id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="health_condition_group",
-     *         in="query",
-     *         description="Health condition name",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="string"
-     *         )
-     *     ),
-     *     @OA\Parameter(
-     *         name="lang",
-     *         in="query",
-     *         description="Language id",
-     *         required=false,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param Request $request
      * @param HealthConditionGroup $healthConditionGroup
      *
      * @return array
      */
+    #[OA\Operation\Put(
+        path: '/api/health-condition-group/{id}',
+        tags: ['HealthConditionGroup'],
+        summary: 'Update health condition group',
+        operationId: 'updateHealthConditionGroup',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Health condition group id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+            new OA\Parameter(
+                name: 'health_condition_group',
+                in: 'query',
+                description: 'Health condition name',
+                required: true,
+                schema: new OA\Schema(type: 'string'),
+            ),
+            new OA\Parameter(
+                name: 'lang',
+                in: 'query',
+                description: 'Language id',
+                required: false,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function update(Request $request, HealthConditionGroup $healthConditionGroup)
     {
         $healthConditionGroup->fill([
-            'title' => $request->get('health_condition_group'),
+            'title' => $request->input('health_condition_group'),
         ]);
 
         // Remove auto translation flag.
@@ -221,39 +196,33 @@ class HealthConditionGroupController extends Controller
     }
 
     /**
-     * @OA\Delete(
-     *     path="/api/health-condition-group/{id}",
-     *     tags={"HealthConditionGroup"},
-     *     summary="Delete health condition group",
-     *     operationId="deleteHealthConditionGroup",
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="Health condition group id",
-     *         required=true,
-     *         @OA\Schema(
-     *             type="integer"
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response="200",
-     *         description="successful operation"
-     *     ),
-     *     @OA\Response(response=400, description="Bad request"),
-     *     @OA\Response(response=404, description="Resource Not Found"),
-     *     @OA\Response(response=401, description="Authentication is required"),
-     *     security={
-     *         {
-     *             "oauth2_security": {}
-     *         }
-     *     },
-     * )
-     *
      * @param HealthConditionGroup $healthConditionGroup
      *
      * @return array
      * @throws \Exception
      */
+    #[OA\Operation\Delete(
+        path: '/api/health-condition-group/{id}',
+        tags: ['HealthConditionGroup'],
+        summary: 'Delete health condition group',
+        operationId: 'deleteHealthConditionGroup',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Health condition group id',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+            ),
+        ],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 400, description: 'Bad request'),
+            new OA\Response(response: 404, description: 'Resource Not Found'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
     public function destroy(HealthConditionGroup $healthConditionGroup)
     {
         if (!$healthConditionGroup->isUsed()) {
@@ -270,7 +239,7 @@ class HealthConditionGroupController extends Controller
     {
         $ids = $request->query('ids');
         $title = $request->query('title');
-        $languageCode = Language::find($request->get('language_id'))?->code ?? config('app.fallback_locale');
+        $languageCode = Language::find($request->input('language_id'))?->code ?? config('app.fallback_locale');
 
         $healthConditionService = new HealthConditionService();
         $healthConditionGroups = $healthConditionService->findHealthConditionGroups($ids, $title, $languageCode);

@@ -32,6 +32,16 @@ class ScreeningQuestionnaireController extends Controller
      */
     public function index(Request $request)
     {
+        if ($request->has('page_size')) {
+            $screeningQuestionnaires = ScreeningQuestionnaire::paginate($request->integer('page_size'), ['*'], 'page', $request->integer('page', 1));
+            return response()->json([
+                'success' => true,
+                'data' => ScreeningQuestionnaireResource::collection($screeningQuestionnaires),
+                'total' => $screeningQuestionnaires->total(),
+                'current_page' => $screeningQuestionnaires->currentPage(),
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'data' => ScreeningQuestionnaireResource::collection(ScreeningQuestionnaire::all()),
@@ -64,6 +74,8 @@ class ScreeningQuestionnaireController extends Controller
      */
     public function store(StoreScreeningQuestionnaireRequest $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         DB::beginTransaction();
 
         try {
@@ -71,7 +83,7 @@ class ScreeningQuestionnaireController extends Controller
 
             $screeningQuestionnaire = ScreeningQuestionnaire::create($request->validated());
 
-            $sections = json_decode($request->get('sections'), true);
+            $sections = json_decode($request->input('sections'), true);
 
             foreach ($sections ?? [] as $sectionIndex => $sectionItem) {
                 $section = ScreeningQuestionnaireSection::create([
@@ -199,17 +211,19 @@ class ScreeningQuestionnaireController extends Controller
      */
     public function update(UpdateScreeningQuestionnaireRequest $request, ScreeningQuestionnaire $screeningQuestionnaire)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         DB::beginTransaction();
 
         try {
             $allFiles = $request->allFiles();
 
             $screeningQuestionnaire->fill([
-                'title' => $request->get('title'),
-                'description' => $request->get('description'),
+                'title' => $request->input('title'),
+                'description' => $request->input('description'),
             ]);
 
-            $sections = json_decode($request->get('sections'), true);
+            $sections = json_decode($request->input('sections'), true);
 
             $sectionIds = $screeningQuestionnaire->sections->pluck('id')->toArray();
             $targetSectionIds = collect($sections)->pluck('id')->filter()->toArray();
@@ -430,7 +444,7 @@ class ScreeningQuestionnaireController extends Controller
         $result = $screeningQuestionnaire->answers()->create([
             'questionnaire_id' => $screeningQuestionnaire->id,
             'user_id' => $request->integer('user_id'),
-            'answers' => $request->get('answers'),
+            'answers' => $request->input('answers'),
         ]);
 
         return response()->json([
