@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SanitizesHtmlContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Support\LogOptions;
@@ -10,7 +11,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Guidance extends Model
 {
-    use HasTranslations, LogsActivity;
+    use HasTranslations, LogsActivity, SanitizesHtmlContent;
 
     /**
      * The attributes that are mass assignable.

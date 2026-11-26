@@ -36,8 +36,8 @@ class PatientReferral extends Notification
         }
 
         // Replace email content.
-        $this->content = str_replace('#user_name#', UserHelper::getFullName($user->last_name, $user->first_name, $user->language_id), $this->content);
-        $this->content = str_replace('#healthcare_worker_name#', UserHelper::getFullName($therapist['last_name'], $therapist['first_name'], $user->language_id), $this->content);
+        $this->content = str_replace('#user_name#', e(UserHelper::getFullName($user->last_name, $user->first_name, $user->language_id)), $this->content);
+        $this->content = str_replace('#healthcare_worker_name#', e(UserHelper::getFullName($therapist['last_name'], $therapist['first_name'], $user->language_id)), $this->content);
     }
 
     /**
