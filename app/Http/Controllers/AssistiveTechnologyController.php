@@ -43,6 +43,8 @@ class AssistiveTechnologyController extends Controller
      */
     public function store(Request $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         $existing = AssistiveTechnology::where('code', $request->input('code'))->count();
         $deletedExisting = AssistiveTechnology::onlyTrashed()
             ->where('code', $request->input('code'))
@@ -108,6 +110,8 @@ class AssistiveTechnologyController extends Controller
      */
     public function update(Request $request, AssistiveTechnology $assistiveTechnology)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $existing = AssistiveTechnology::where('id', '<>', $assistiveTechnology->id)

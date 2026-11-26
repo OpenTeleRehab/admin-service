@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Helpers\FileHelper;
 use App\Helpers\HtmlSanitizer;
 use App\Models\Translation;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,11 +37,15 @@ class SaveStaticPageRequest extends FormRequest
     }
 
     /**
-     * Sanitize the rich text content before validation so that content made only of unsafe
-     * markup fails `required`. The model sanitizes again on save.
+     * Reject disallowed uploads, and sanitize the rich text content before validation so that
+     * content made only of unsafe markup fails `required`. The model sanitizes again on save.
+     *
+     * @throws \Illuminate\Validation\ValidationException
      */
     protected function prepareForValidation(): void
     {
+        FileHelper::ensureAllowedFileTypes($this->allFiles());
+
         if (is_string($this->input('content'))) {
             $this->merge(['content' => HtmlSanitizer::clean($this->input('content'))]);
         }

@@ -164,6 +164,8 @@ class EducationMaterialController extends Controller
     )]
     public function store(Request $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         $therapistId = $request->input('therapist_id');
         if (!Auth::user() && !$therapistId) {
             return ['success' => false, 'message' => 'error_message.education_material_create'];
@@ -376,6 +378,8 @@ class EducationMaterialController extends Controller
     )]
     public function update(Request $request, EducationMaterial $educationMaterial)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $therapistId = $request->input('therapist_id');
