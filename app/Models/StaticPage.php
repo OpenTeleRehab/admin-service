@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SanitizesHtmlContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
@@ -11,7 +12,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class StaticPage extends Model
 {
-    use HasTranslations, LogsActivity;
+    use HasTranslations, LogsActivity, SanitizesHtmlContent;
 
     const PAGE_TYPE_FAQ = 'faq';
     const PAGE_TYPE_ABOUT_US = 'about-us';

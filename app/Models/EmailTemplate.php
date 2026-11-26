@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SanitizesHtmlContent;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Translatable\HasTranslations;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -9,7 +10,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 class EmailTemplate extends Model
 {
-    use HasTranslations, LogsActivity;
+    use HasTranslations, LogsActivity, SanitizesHtmlContent;
 
     /**
      * The attributes that are mass assignable.
