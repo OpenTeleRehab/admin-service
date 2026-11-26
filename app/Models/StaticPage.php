@@ -13,6 +13,9 @@ class StaticPage extends Model
 {
     use HasTranslations, LogsActivity;
 
+    const PAGE_TYPE_FAQ = 'faq';
+    const PAGE_TYPE_ABOUT_US = 'about-us';
+
     /**
      * The attributes that are mass assignable.
      *
