@@ -46,6 +46,7 @@ use App\Http\Controllers\TranslatorController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ConfigurationController;
 use App\Http\Controllers\UserMfaController;
+use App\Models\StaticPage;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -226,12 +227,18 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('system-limit', [SystemLimitController::class, 'index'])->middleware('role:manage_system_limit,view_system_limit_list');
     Route::put('system-limit/{systemLimit}', [SystemLimitController::class, 'update'])->middleware('role:manage_system_limit');
     Route::get('settings', [SettingController::class, 'index'])->middleware('role:access_all');
-    Route::get('static-page', [StaticPageController::class, 'index'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
     Route::get('get-faq-pages', [StaticPageController::class, 'getFaqPages'])->middleware('role:access_all');
     Route::get('get-faq-content-files', [StaticPageController::class, 'getFaqContentFiles'])->middleware('role:access_all');
-    Route::post('static-page', [StaticPageController::class, 'store'])->middleware('role:manage_faq_static_page,manage_about_us_static_page');
-    Route::get('static-page/{staticPage}', [StaticPageController::class, 'show'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
-    Route::put('static-page/{staticPage}', [StaticPageController::class, 'update'])->middleware('role:manage_faq_static_page,manage_about_us_static_page,translate_static_page');
+    // FAQ static pages
+    Route::get('faq-page', [StaticPageController::class, 'index'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    Route::post('faq-page', [StaticPageController::class, 'store'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page');
+    Route::get('faq-page/{staticPage}', [StaticPageController::class, 'show'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    Route::put('faq-page/{staticPage}', [StaticPageController::class, 'update'])->defaults('pageType', StaticPage::PAGE_TYPE_FAQ)->middleware('role:manage_faq_static_page,translate_static_page');
+    // About us static pages
+    Route::get('about-us-page', [StaticPageController::class, 'index'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
+    Route::post('about-us-page', [StaticPageController::class, 'store'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page');
+    Route::get('about-us-page/{staticPage}', [StaticPageController::class, 'show'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
+    Route::put('about-us-page/{staticPage}', [StaticPageController::class, 'update'])->defaults('pageType', StaticPage::PAGE_TYPE_ABOUT_US)->middleware('role:manage_about_us_static_page,translate_static_page');
     Route::get('term-condition', [TermAndConditionController::class, 'index'])->middleware('role:manage_term_condition,view_term_condition_list,translate_term_condition');
     Route::post('term-condition', [TermAndConditionController::class, 'store'])->middleware('role:manage_term_condition');
     Route::get('term-condition/{id}', [TermAndConditionController::class, 'show'])->middleware('role:manage_term_condition,view_term_condition,translate_term_condition');
