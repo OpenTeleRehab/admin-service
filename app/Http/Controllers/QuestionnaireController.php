@@ -556,7 +556,7 @@ class QuestionnaireController extends Controller
     public function getById(Request $request)
     {
         $questionnaireId = $request->input('id');
-        $questionnaire = Questionnaire::find($questionnaireId);
+        $questionnaire = Questionnaire::withTrashed()->find($questionnaireId);
         return new QuestionnaireResource($questionnaire);
     }
 
