@@ -74,6 +74,8 @@ class ScreeningQuestionnaireController extends Controller
      */
     public function store(StoreScreeningQuestionnaireRequest $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         DB::beginTransaction();
 
         try {
@@ -209,6 +211,8 @@ class ScreeningQuestionnaireController extends Controller
      */
     public function update(UpdateScreeningQuestionnaireRequest $request, ScreeningQuestionnaire $screeningQuestionnaire)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         DB::beginTransaction();
 
         try {

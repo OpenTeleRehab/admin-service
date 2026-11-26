@@ -122,10 +122,12 @@ class ImportExercise implements OnEachRow, WithHeadingRow, WithEvents, WithValid
                             $filePath = '/tmp/' . $info['basename'];
                             file_put_contents($filePath, $contents);
                             $uploadedFile = new UploadedFile($filePath, $info['basename']);
-                            $file = FileHelper::createFile($uploadedFile, File::EXERCISE_PATH, File::EXERCISE_THUMBNAIL_PATH);
-                            if ($file) {
+                            // Skip files whose type is not allowed.
+                            if (FileHelper::isAllowedFileType($uploadedFile)) {
+                                $file = FileHelper::createFile($uploadedFile, File::EXERCISE_PATH, File::EXERCISE_THUMBNAIL_PATH);
                                 $exercise->files()->attach($file->id, ['order' => (int)$index]);
                             }
+                            @unlink($filePath);
                         }
                     }
                 }

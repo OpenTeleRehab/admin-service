@@ -86,6 +86,8 @@ class ExerciseController extends Controller
      */
     public function store(Request $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         $therapistId = $request->input('therapist_id');
 
         if (!Auth::user() && !$therapistId) {
@@ -242,6 +244,8 @@ class ExerciseController extends Controller
      */
     public function update(Request $request, Exercise $exercise)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         LanguageHelper::validateAssignedLanguage($request->input('lang'));
 
         $therapistId = $request->input('therapist_id');

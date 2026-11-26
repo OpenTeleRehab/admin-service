@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use App\Models\Country;
+use Illuminate\Support\Facades\Log;
 
 class FileController extends Controller
 {
@@ -40,6 +41,8 @@ class FileController extends Controller
      */
     public function uploadFile(Request $request)
     {
+        FileHelper::ensureAllowedFileTypes($request->allFiles());
+
         if ($request->hasFile('file')) {
             if ($request->file('file')->isValid()) {
                 $file = FileHelper::createFile($request->file('file'), File::FILE_PATH);
