@@ -541,6 +541,7 @@
     "phc.patient.activate_account": "Activate Account",
     "phc.patient.no_more_option": "No more option available",
     "phc.patient.referral_status.pending": "Pending",
+    "phc.patient.referral_status.invited": "Invited",
     "phc.patient.referral_status.accepted": "Accepted",
     "phc.patient.referral_status.declined": "Declined",
     "phc.patient.transfer_status.pending": "Pending",
