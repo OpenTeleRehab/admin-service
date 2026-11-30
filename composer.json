@@ -11,7 +11,7 @@
         "php": "^8.4",
         "awobaz/compoships": "^2.5",
         "darkaonline/l5-swagger": "^11.2",
-        "ezyang/htmlpurifier": "^4.18",
+        "ezyang/htmlpurifier": "^4.19",
         "google/cloud-translate": "^1.12",
         "guzzlehttp/guzzle": "^8.3",
         "intervention/image": "^4.4",
@@ -37,7 +37,10 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.5.0"
+        }
     },
     "extra": {
         "laravel": {
