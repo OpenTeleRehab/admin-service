@@ -106,7 +106,7 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::get('get-translations', [TranslationController::class, 'getTranslations'])->middleware('role:access_all');
 
     // Language
-    Route::get('language/by-id/{id}', [LanguageController::class, 'getById'])->middleware('role:access_all');
+    Route::get('language/by-id/{id}', [LanguageController::class, 'getById'])->middleware('role:access_all,manage_language');
     Route::put('language/language_auto_translate/{language}', [LanguageController::class, 'autoTranslate'])->middleware('role:manage_language');
     Route::get('language', [LanguageController::class, 'index'])->middleware('role:manage_language,view_language');
     Route::post('language', [LanguageController::class, 'store'])->middleware('role:manage_language');
