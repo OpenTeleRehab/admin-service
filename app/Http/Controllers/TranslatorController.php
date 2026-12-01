@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
+use App\Jobs\ApplyUserMfaSetting;
 use App\Models\Language;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -155,14 +156,18 @@ class TranslatorController extends Controller
             'email.unique' => 'error_message.email_exists',
         ]);
 
-        DB::transaction(function () use ($validatedData) {
+        $user = DB::transaction(function () use ($validatedData) {
             $type = User::GROUP_TRANSLATOR;
             $user = User::create([...$validatedData, 'type' => $type]);
 
             $user->translatorLanguages()->attach($validatedData['edit_language_ids']);
 
             self::createKeycloakUser($user, $type);
+
+            return $user;
         });
+
+        ApplyUserMfaSetting::dispatch([$user->id]);
 
         return response()->json(['success' => true, 'message' => 'success_message.translator_add'], 201);
     }
