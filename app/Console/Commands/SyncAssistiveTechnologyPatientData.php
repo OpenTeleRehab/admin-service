@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Clinic;
+use App\Models\Country;
 use App\Models\Forwarder;
 use App\Models\GlobalAssistiveTechnologyPatient;
+use App\Models\PhcService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -42,30 +45,7 @@ class SyncAssistiveTechnologyPatientData extends Command
             $response = Http::withHeaders(['Authorization' => 'Bearer ' . $access_token, 'country' => $host])->get(env('PATIENT_SERVICE_URL') . '/assistive-technologies/get-at-patient');
 
             if (!empty($response) && $response->successful()) {
-                $patientData = $response->json();
-                foreach ($patientData as $patient) {
-                    GlobalAssistiveTechnologyPatient::updateOrCreate(
-                        [
-                            'patient_id' => $patient['patient_id'],
-                            'country_id' => $patient['country_id'],
-                            'assistive_technology_id' => $patient['assistive_technology_id'],
-                        ],
-                        [
-                            'patient_id' => $patient['patient_id'],
-                            'gender' => $patient['gender'],
-                            'date_of_birth' => $patient['date_of_birth'],
-                            'identity' => $patient['identity'],
-                            'clinic_id' => $patient['clinic_id'],
-                            'phc_service_id' => $patient['phc_service_id'],
-                            'country_id' => $patient['country_id'],
-                            'enabled' => $patient['enabled'],
-                            'therapist_id' => $patient['therapist_id'],
-                            'assistive_technology_id' => $patient['assistive_technology_id'],
-                            'provision_date' => $patient['provision_date'],
-                            'deleted_at' => $patient['deleted_at'] ? Carbon::parse($patient['deleted_at']) : $patient['deleted_at'],
-                        ],
-                    );
-                }
+                $this->savePatientData($response->json());
             }
         }
 
@@ -74,35 +54,60 @@ class SyncAssistiveTechnologyPatientData extends Command
         $response = Http::withToken($access_token)->get(env('PATIENT_SERVICE_URL') . '/assistive-technologies/get-at-patient');
 
         if (!empty($response) && $response->successful()) {
-            $patientGlobal = $response->json();
-            foreach ($patientGlobal as $patient) {
-                GlobalAssistiveTechnologyPatient::updateOrCreate(
-                    [
-                        'patient_id' => $patient['patient_id'],
-                        'country_id' => $patient['country_id'],
-                        'assistive_technology_id' => $patient['assistive_technology_id'],
-                    ],
-                    [
-                        'patient_id' => $patient['patient_id'],
-                        'gender' => $patient['gender'],
-                        'date_of_birth' => $patient['date_of_birth'],
-                        'identity' => $patient['identity'],
-                        'clinic_id' => $patient['clinic_id'],
-                        'phc_service_id' => $patient['phc_service_id'],
-                        'country_id' => $patient['country_id'],
-                        'enabled' => $patient['enabled'],
-                        'therapist_id' => $patient['therapist_id'],
-                        'assistive_technology_id' => $patient['assistive_technology_id'],
-                        'provision_date' => $patient['provision_date'],
-                        'deleted_at' => $patient['deleted_at'] ? Carbon::parse($patient['deleted_at']) : $patient['deleted_at'],
-                    ],
-                );
-            }
+            $this->savePatientData($response->json());
         }
 
         // Re-enable activity logging after data sync
         Activity::enableLogging();
 
         $this->info('Data has been sync successfully');
+    }
+
+    /**
+     * Save assistive technology patients, skipping those that reference a country,
+     * clinic or PHC service that does not exist in the admin service.
+     *
+     * @param array $patients
+     * @return void
+     */
+    private function savePatientData(array $patients)
+    {
+        $countryIds = Country::pluck('id')->flip();
+        $clinicIds = Clinic::pluck('id')->flip();
+        // Soft deleted PHC services still satisfy the foreign key.
+        $phcServiceIds = PhcService::withTrashed()->pluck('id')->flip();
+
+        foreach ($patients as $patient) {
+            $invalidReferences = array_filter([
+                'country_id' => !$countryIds->has($patient['country_id']),
+                'clinic_id' => $patient['clinic_id'] !== null && !$clinicIds->has($patient['clinic_id']),
+                'phc_service_id' => $patient['phc_service_id'] !== null && !$phcServiceIds->has($patient['phc_service_id']),
+            ]);
+
+            if ($invalidReferences) {
+                $details = collect($invalidReferences)->map(fn ($invalid, $key) => $key . '=' . $patient[$key])->implode(', ');
+                $this->warn("Skipped patient {$patient['patient_id']}: {$details} not found");
+                continue;
+            }
+
+            GlobalAssistiveTechnologyPatient::updateOrCreate(
+                [
+                    'patient_id' => $patient['patient_id'],
+                    'country_id' => $patient['country_id'],
+                    'assistive_technology_id' => $patient['assistive_technology_id'],
+                ],
+                [
+                    'gender' => $patient['gender'],
+                    'date_of_birth' => $patient['date_of_birth'],
+                    'identity' => $patient['identity'],
+                    'clinic_id' => $patient['clinic_id'],
+                    'phc_service_id' => $patient['phc_service_id'],
+                    'enabled' => $patient['enabled'],
+                    'therapist_id' => $patient['therapist_id'],
+                    'provision_date' => $patient['provision_date'],
+                    'deleted_at' => $patient['deleted_at'] ? Carbon::parse($patient['deleted_at']) : null,
+                ],
+            );
+        }
     }
 }
