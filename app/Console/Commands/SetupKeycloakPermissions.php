@@ -16,6 +16,7 @@ class SetupKeycloakPermissions extends Command
     public function handle()
     {
         $roles = [
+            'export_exercise',
             'translate_term_condition',
             'translate_exercise',
             'translate_educational_material',
@@ -134,6 +135,7 @@ class SetupKeycloakPermissions extends Command
                 'manage_organization',
                 'super_admin',
                 'setup_exercise',
+                'export_exercise',
                 'manage_assistive_technology',
                 'view_category_tree',
                 'manage_own_profile',
@@ -196,7 +198,8 @@ class SetupKeycloakPermissions extends Command
                 'file_upload',
                 'view_province_list',
                 'manage_configuration',
-                'manage_email_template'
+                'manage_email_template',
+                'export_exercise',
             ],
             'country_admin' => [
                 'view_organization',
@@ -299,6 +302,8 @@ class SetupKeycloakPermissions extends Command
                 'translate_email_template',
                 'manage_own_profile',
                 'view_category_tree',
+                'file_upload',
+                'export_exercise',
             ],
             'regional_admin' => [
                 'view_organization',

@@ -491,16 +491,7 @@ class AdminController extends Controller
             $validatedData = $this->setRegionFromEntity($validatedData, $request->type);
             $user->update($validatedData);
 
-            if ($user->wasChanged(['first_name', 'last_name'])) {
-                $isKeycloakUpdated = KeycloakHelper::updateUser($user->email, [
-                    'firstName' => $user->first_name,
-                    'lastName' => $user->last_name,
-                ]);
-
-                if (!$isKeycloakUpdated) {
-                    throw new \Exception('error_message.user_update');
-                }
-            }
+            KeycloakHelper::syncUserProfile($user);
 
             // Type and location decide which MFA setting applies to the user.
             $mfaScopeChanged = $user->wasChanged(['type', 'country_id', 'region_id', 'clinic_id', 'phc_service_id']);

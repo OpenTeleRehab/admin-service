@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use OpenApi\Spec as OA;
 
 class ProfileController extends Controller
@@ -28,7 +30,7 @@ class ProfileController extends Controller
     )]
     public function getUserProfile()
     {
-        $user = Auth::user();
+        $user = User::findOrFail(Auth::id());
         // Update enabled to true when first login.
         if (!$user->last_login) {
             $user->update([
@@ -159,26 +161,21 @@ class ProfileController extends Controller
     public function updateUserProfile(Request $request)
     {
         try {
-            $user = Auth::user();
-            $data = $request->all();
-            $user->update([
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'gender' => $data['gender'],
-                'language_id' => $data['language_id'],
-                'notifiable' => $data['notifiable'],
-            ]);
+            DB::transaction(function () use ($request) {
+                $data = $request->all();
 
-            try {
-                KeycloakHelper::updateUser($user->email, [
-                    'firstName' => $user->first_name,
-                    'lastName' => $user->last_name,
-                    'email' => $user->email,
-                    'attributes' => ['locale' => [$data['language_code']]],
+                $user = User::findOrFail(Auth::id());
+
+                $user->update([
+                    'first_name'  => $data['first_name'],
+                    'last_name'   => $data['last_name'],
+                    'gender'      => $data['gender'],
+                    'language_id' => $data['language_id'],
+                    'notifiable'  => $data['notifiable'],
                 ]);
-            } catch (\Exception $e) {
-                return ['success' => false, 'message' => $e->getMessage()];
-            }
+
+                KeycloakHelper::syncUserProfile($user, $data['language_code'] ?? null);
+            });
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }
@@ -205,7 +202,7 @@ class ProfileController extends Controller
     public function updateLastAccess()
     {
         try {
-            $user = Auth::user();
+            $user = User::findOrFail(Auth::id());
             $user->update([
                 'last_login' => now(),
                 'enabled' => true,

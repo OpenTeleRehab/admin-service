@@ -227,16 +227,7 @@ class TranslatorController extends Controller
             $user = User::findOrFail($id);
             $user->update($validatedData);
 
-            if ($user->wasChanged(['first_name', 'last_name'])) {
-                $isKeycloakUpdated = KeycloakHelper::updateUser($user->email, [
-                    'firstName' => $user->first_name,
-                    'lastName' => $user->last_name,
-                ]);
-
-                if (!$isKeycloakUpdated) {
-                    throw new \Exception('error_message.translator_update');
-                }
-            }
+            KeycloakHelper::syncUserProfile($user, null, 'error_message.translator_update');
 
             $user->translatorLanguages()->sync($validatedData['edit_language_ids']);
         });
