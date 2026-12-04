@@ -20,6 +20,11 @@ use App\Models\Question;
 class QuestionnaireResultExport
 {
     /**
+     * Column O: A to N hold the patient, the treatment plan and the questionnaire's name.
+     */
+    const FIRST_QUESTION_COLUMN = 15;
+
+    /**
      * @var string $exportDirectoryName
      */
     protected static $exportDirectoryName = 'exports/';
@@ -121,7 +126,7 @@ class QuestionnaireResultExport
             $sheet->getColumnDimension('L')->setWidth(20);
             $sheet->getColumnDimension('M')->setWidth(20);
 
-            $colIndex = 14;
+            $colIndex = self::FIRST_QUESTION_COLUMN;
             foreach ($questions as $question) {
                 $endColIndex = self::getDynamicEndColIndex($colIndex, $question->type);
 
@@ -191,8 +196,8 @@ class QuestionnaireResultExport
                     $age,
                     $status,
                     $location,
-                    $healthConditionName,
                     $healthConditionGroupName,
+                    $healthConditionName,
                     $treatmentPlan['name'] ?? '',
                     $startDate,
                     $endDate,
@@ -200,7 +205,7 @@ class QuestionnaireResultExport
                     $questionnaire['title'],
                 ];
 
-                $colIndex = 14;
+                $colIndex = self::FIRST_QUESTION_COLUMN;
                 $answerStartRow = $row;
                 $maxAnswerRow = $row;
                 foreach ($questions as $question) {
@@ -213,19 +218,19 @@ class QuestionnaireResultExport
                     }
 
                     if ($patientAnswer) {
-                        $answer = unserialize($patientAnswer);
+                        $answer = self::parseAnswer($patientAnswer);
                         $answerDescriptions = [];
                         $values = [];
                         $thresholds = [];
 
                         if ($question->type === Question::QUESTION_TYPE_CHECKBOX) {
-                            $foundAnswers = $question->answers->filter(fn($questionAnswer) => in_array($questionAnswer->id, $answer))->all();
+                            $foundAnswers = $question->answers->filter(fn($questionAnswer) => in_array($questionAnswer->id, (array) $answer))->all();
                             $answerDescriptions = array_column($foundAnswers, 'description');
                             $values = array_column($foundAnswers, 'value');
                         } else if ($question->type === Question::QUESTION_TYPE_MULTIPLE) {
-                            $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->id === $answer);
-                            $answerDescriptions[] = $foundAnswer->description;
-                            $values[] = $foundAnswer->value ?? '';
+                            $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->id == $answer);
+                            $answerDescriptions[] = $foundAnswer?->description ?? '';
+                            $values[] = $foundAnswer?->value ?? '';
                         } else if ($question->type === Question::QUESTION_TYPE_OPEN_NUMBER) {
                             $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->question_id === $question->id);
                             $answerDescriptions[] = $answer;
@@ -287,6 +292,21 @@ class QuestionnaireResultExport
 
         $writer->save($filePath);
         return $basePath . $fileName;
+    }
+
+    /**
+     * The patient service saves answers serialized, but production also has some that aren't (a plain "3"). Those are
+     * returned as they are, so an option's id can be a string: compare it loosely.
+     *
+     * @param string $answer
+     *
+     * @return mixed Typed text, the id of the chosen option, or an array of ids for a checkbox question.
+     */
+    private static function parseAnswer($answer)
+    {
+        $value = @unserialize($answer, ['allowed_classes' => false]);
+
+        return $value === false && $answer !== serialize(false) ? $answer : $value;
     }
 
     /**

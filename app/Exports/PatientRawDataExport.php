@@ -386,12 +386,13 @@ class PatientRawDataExport
                 }
             }
 
+            // An answer that wasn't saved serialized is a string, also when it's an option's id.
             if ($answer) {
                 if ($question->type === Question::QUESTION_TYPE_CHECKBOX) {
-                    $foundAnswers = $question->answers->filter(fn($questionAnswer) => in_array($questionAnswer->id, $answer))->toArray();
+                    $foundAnswers = $question->answers->filter(fn($questionAnswer) => in_array($questionAnswer->id, (array) $answer))->toArray();
                     $totalAnswerValue += array_sum(array_column($foundAnswers, 'value'));
                 } else if ($question->type === Question::QUESTION_TYPE_MULTIPLE) {
-                    $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->id === $answer);
+                    $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->id == $answer);
                     $totalAnswerValue += $foundAnswer?->value ?? 0;
                 } else if ($question->type === Question::QUESTION_TYPE_OPEN_NUMBER) {
                     $foundAnswer = $question->answers->first(fn($questionAnswer) => $questionAnswer->question_id === $question->id);
