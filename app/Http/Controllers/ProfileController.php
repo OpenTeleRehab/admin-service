@@ -31,13 +31,12 @@ class ProfileController extends Controller
     public function getUserProfile()
     {
         $user = User::findOrFail(Auth::id());
+        $data = ['last_login' => KeycloakHelper::getAuthTime()];
         // Update enabled to true when first login.
         if (!$user->last_login) {
-            $user->update([
-                'last_login' => now(),
-                'enabled' => true
-            ]);
+            $data['enabled'] = true;
         }
+        $user->update($data);
 
         return new UserResource($user);
     }
@@ -204,7 +203,7 @@ class ProfileController extends Controller
         try {
             $user = User::findOrFail(Auth::id());
             $user->update([
-                'last_login' => now(),
+                'last_login' => KeycloakHelper::getAuthTime(),
                 'enabled' => true,
             ]);
             return ['success' => true, 'message' => 'Successful'];
