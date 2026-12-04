@@ -20,7 +20,7 @@ class HtmlSanitizer
     /**
      * Bump when the HTML definition below changes so the serialized cache is rebuilt.
      */
-    private const DEFINITION_REV = 2;
+    private const DEFINITION_REV = 3;
 
     /**
      * How long rendered (read-time) sanitization results are cached, in seconds.
@@ -108,6 +108,9 @@ class HtmlSanitizer
         // Allow embedded videos from trusted providers (TinyMCE media plugin).
         $config->set('HTML.SafeIframe', true);
         $config->set('URI.SafeIframeRegexp', '%^https://(www\.youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/)%');
+        // Allow `display` (an HTMLPurifier "tricky" property, limited to an enum of values):
+        // TinyMCE centers images with `display: block; margin-left: auto; margin-right: auto`.
+        $config->set('CSS.AllowTricky', true);
         $config->set('HTML.DefinitionID', 'tinymce-content');
         $config->set('HTML.DefinitionRev', self::DEFINITION_REV);
 
