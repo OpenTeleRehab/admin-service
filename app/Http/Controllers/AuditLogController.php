@@ -52,10 +52,7 @@ class AuditLogController extends Controller
             $therapistIds = collect($therapistByName)->pluck('id')->toArray();
             $auditLogs->where(function ($query) use ($searchValue, $therapistIds) {
                 $query->whereHas('user', function ($q) use ($searchValue) {
-                    $q->where(function ($q) use ($searchValue) {
-                        $q->where('first_name', 'like', '%' . $searchValue . '%')
-                        ->orWhere('last_name', 'like', '%' . $searchValue . '%');
-                    });
+                    $q->whereRaw("CONCAT_WS(' ', last_name, first_name) LIKE ?", ['%' . $searchValue . '%']);
                 });
                 if (!empty($therapistIds)) {
                     $query->orWhere(function ($q) use ($therapistIds) {
@@ -83,10 +80,7 @@ class AuditLogController extends Controller
 
                         $query->where(function ($query) use ($filterObj, $therapistIds) {
                             $query->whereHas('user', function ($q) use ($filterObj) {
-                                $q->where(function ($q) use ($filterObj) {
-                                    $q->where('first_name', 'like', '%' . $filterObj->value . '%')
-                                    ->orWhere('last_name', 'like', '%' . $filterObj->value . '%');
-                                });
+                                $q->whereRaw("CONCAT_WS(' ', last_name, first_name) LIKE ?", ['%' . $filterObj->value . '%']);
                             });
                             if (!empty($therapistIds)) {
                                 $query->orWhere(function ($q) use ($therapistIds) {

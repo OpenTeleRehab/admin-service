@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Support\LogOptions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -70,7 +71,22 @@ class User extends Authenticatable
             ->logAll()
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
-            ->logExcept(['id', 'password', 'last_login', 'created_at', 'updated_at', 'email_verified_at', 'remember_token']);
+            ->logExcept(['id', 'password', 'created_at', 'updated_at', 'email_verified_at', 'remember_token'])
+            ->setDescriptionForEvent(fn (string $eventName) => $eventName === 'updated' && $this->wasChanged('last_login') ? 'login' : $eventName);
+    }
+
+    /**
+     * Modify the activity properties before it is saved.
+     *
+     * @param \Spatie\Activitylog\Models\Activity $activity
+     * @param string $eventName
+     * @return void
+     */
+    public function beforeActivityLogged(Activity $activity, string $eventName)
+    {
+        if ($activity->description === 'login') {
+            $activity->event = 'login';
+        }
     }
 
     /**

@@ -211,4 +211,35 @@ class ProfileController extends Controller
             return ['success' => false, 'message' => $e->getMessage()];
         }
     }
+
+    /**
+     * Record a logout in the audit log, called by the web app right before it signs the user out of Keycloak.
+     *
+     * @return array
+     */
+    #[OA\Operation\Post(
+        path: '/api/user/logout',
+        tags: ['User profile'],
+        summary: 'Record user logout in the audit log',
+        operationId: 'logoutUser',
+        security: [new OA\Security\Requirement(scheme: 'oauth2_security')],
+        responses: [
+            new OA\Response(response: '200', description: 'successful operation'),
+            new OA\Response(response: 401, description: 'Authentication is required'),
+        ],
+    )]
+    public function logout()
+    {
+        $user = User::findOrFail(Auth::id());
+
+        activity()
+            ->useLog('admin_service')
+            ->performedOn($user)
+            ->causedBy($user)
+            ->event('logout')
+            ->withChanges(['attributes' => ['user_id' => $user->id]])
+            ->log('logout');
+
+        return ['success' => true];
+    }
 }
