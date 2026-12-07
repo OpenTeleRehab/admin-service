@@ -202,14 +202,8 @@ class KeycloakHelper
         $cache_key = $host === config('settings.hosting_country.vn_country_iso') ? self::VN_PATIENT_ACCESS_TOKEN : self::PATIENT_ACCESS_TOKEN;
         $access_token = Cache::get($cache_key);
 
-        if ($access_token) {
-            $token_arr = explode('.', $access_token);
-            $token_obj = json_decode(JWT::urlsafeB64Decode($token_arr[1]), true);
-            $expiresAt = Carbon::createFromTimestamp((int) $token_obj['exp'])->subMinute();
-
-            if (now()->lessThan($expiresAt)) {
-                return $access_token;
-            }
+        if (self::isUnexpired($access_token)) {
+            return $access_token;
         }
 
         $response = Http::withHeaders(['country' => $host])->post(self::getPatientLoginUrl(), [
@@ -392,6 +386,25 @@ class KeycloakHelper
         $url = self::getUserUrl() . '/' . $userId . self::getExecuteEmailUrl();
 
         return Http::withToken($token)->put($url, ['UPDATE_PASSWORD']);
+    }
+
+    /**
+     * Whether a cached token is a JWT that has more than a minute left. Anything else, such as a value that isn't a JWT, is requested again.
+     *
+     * @param mixed $token
+     *
+     * @return bool
+     */
+    private static function isUnexpired($token)
+    {
+        if (!is_string($token)) {
+            return false;
+        }
+
+        $parts = explode('.', $token);
+        $payload = isset($parts[1]) ? json_decode(JWT::urlsafeB64Decode($parts[1]), true) : null;
+
+        return isset($payload['exp']) && now()->lessThan(Carbon::createFromTimestamp((int) $payload['exp'])->subMinute());
     }
 
     /**
