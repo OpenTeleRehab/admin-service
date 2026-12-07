@@ -41,6 +41,7 @@ class ExportController extends Controller
             $payload['user_type'] = $user->type;
             $payload['country'] = $user->country_id;
             $payload['clinic'] = $user->clinic_id;
+            $payload['phc_service'] = $user->phc_service_id;
 
             $generateExport = true;
         } else if ($type === self::TYPE_SURVEY_RESULT) {
