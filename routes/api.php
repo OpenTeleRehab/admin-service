@@ -306,7 +306,6 @@ Route::group(['middleware' => ['auth:api', 'verify.data.access']], function () {
     Route::put('user/update-password', [ProfileController::class, 'updatePassword'])->middleware('role:manage_own_profile');
     Route::put('user/update-information', [ProfileController::class, 'updateUserProfile'])->middleware('role:manage_own_profile');
     Route::put('user/update-last-access', [ProfileController::class, 'updateLastAccess'])->middleware('role:manage_own_profile');
-    Route::post('user/logout', [ProfileController::class, 'logout'])->middleware('role:manage_own_profile');
 
     // Dashboards
     Route::get('chart/admin-dashboard', [ChartController::class, 'getDataForAdminDashboard']); // deprecated
