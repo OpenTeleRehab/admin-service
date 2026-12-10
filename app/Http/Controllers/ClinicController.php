@@ -73,6 +73,8 @@ class ClinicController extends Controller
                                 $subQ->where('iso_code', 'like', '%' . $filterObj->value . '%');
                             });
                     });
+                } elseif ($filterObj->columnName === 'therapist_limit') {
+                    $query->where('therapist_limit', $filterObj->value);
                 } else {
                     $query->where('clinics.' . $filterObj->columnName, 'like', '%' .  $filterObj->value . '%');
                 }
