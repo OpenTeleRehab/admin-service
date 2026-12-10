@@ -161,24 +161,24 @@ class PatientRawDataExport
             $location = $translations['common.' . $patient->location];
             $gender = $translations[$patient->gender];
             $therapistName = isset($therapistUserNeeds[$patient->therapist_id])
-                ? $therapistUserNeeds[$patient->therapist_id]->first_name . ' ' . $therapistUserNeeds[$patient->therapist_id]->last_name
+                ? $therapistUserNeeds[$patient->therapist_id]->last_name . ' ' . $therapistUserNeeds[$patient->therapist_id]->first_name
                 : null;
             $secondaryTherapistsNames = collect($patient->secondary_therapists)
                 ->map(fn($id) =>
                     isset($therapistUserNeeds[$id])
-                        ? $therapistUserNeeds[$id]->first_name . ' ' . $therapistUserNeeds[$id]->last_name
+                        ? $therapistUserNeeds[$id]->last_name . ' ' . $therapistUserNeeds[$id]->first_name
                         : null
                 )
                 ->filter()
                 ->values()
                 ->join(', ');
             $leadPhcWorkerName = isset($therapistUserNeeds[$patient->phc_worker_id])
-                ? $therapistUserNeeds[$patient->phc_worker_id]->first_name . ' ' . $therapistUserNeeds[$patient->phc_worker_id]->last_name
+                ? $therapistUserNeeds[$patient->phc_worker_id]->last_name . ' ' . $therapistUserNeeds[$patient->phc_worker_id]->first_name
                 : null;
             $supplementaryPhcWorkers = collect($patient->supplementary_phc_workers)
                 ->map(fn($id) =>
                     isset($therapistUserNeeds[$id])
-                        ? $therapistUserNeeds[$id]->first_name . ' ' . $therapistUserNeeds[$id]->last_name
+                        ? $therapistUserNeeds[$id]->last_name . ' ' . $therapistUserNeeds[$id]->first_name
                         : null
                 )
                 ->filter()
