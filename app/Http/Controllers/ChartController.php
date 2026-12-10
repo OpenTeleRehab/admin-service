@@ -58,8 +58,6 @@ class ChartController extends Controller
 
         $therapistData = [];
 
-        $patientData = $this->getDataForGlobalAdmin();
-
         $response = Http::withToken(Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE))
             ->get(env('THERAPIST_SERVICE_URL') . '/chart/get-data-for-global-admin');
 
@@ -72,7 +70,6 @@ class ChartController extends Controller
             'countryAdminTotal' => $countryAdminTotal,
             'clinicAdminTotal' => $clinicAdminTotal,
             'clinicAdminsByCountry' => $clinicAdminsByCountry,
-            'patientData' => $patientData,
             'therapistData' => $therapistData,
             'countryAdminByCountry' => $countryAdminsByCountry
         ];
@@ -211,134 +208,5 @@ class ChartController extends Controller
             'therapistData' => $therapistData,
         ];
         return ['success' => true, 'data' => $data];
-    }
-
-    /**
-     * @return array
-     */
-    public function getDataForGlobalAdmin()
-    {
-        $patientsByGenderGroupedByCountry = DB::table('global_patients')
-            ->select(DB::raw('
-                country_id,
-                SUM(CASE WHEN gender = "male" THEN 1 ELSE 0 END) AS male,
-                SUM(CASE WHEN gender = "female" THEN 1 ELSE 0 END) AS female,
-                SUM(CASE WHEN gender = "other" THEN 1 ELSE 0 END) AS other
-            '))
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->get();
-        $onGoingTreatmentsByGenderGroupedByCountry = DB::table('global_patients')
-            ->select(DB::raw('
-            global_patients.country_id,
-            SUM(CASE WHEN gender = "male" AND start_date <= CURDATE() AND end_date >= CURDATE() THEN 1 ELSE 0 END) AS male,
-            SUM(CASE WHEN gender = "female" AND start_date <= CURDATE() AND end_date >= CURDATE() THEN 1 ELSE 0 END) AS female,
-            SUM(CASE WHEN gender = "other" AND start_date <= CURDATE() AND end_date >= CURDATE() THEN 1 ELSE 0 END) AS other
-        '))
-            ->join('global_treatment_plans', function ($q) {
-                $q->on('global_treatment_plans.patient_id', 'global_patients.patient_id');
-                $q->on('global_treatment_plans.country_id', 'global_patients.country_id');
-            })
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->get();
-
-
-        $treatmentsByGender = DB::table('global_treatment_plans')
-            ->select(DB::raw('
-            global_patients.country_id,
-            SUM(CASE WHEN gender = "male" THEN 1 ELSE 0 END) AS male,
-            SUM(CASE WHEN gender = "female" THEN 1 ELSE 0 END) AS female,
-            SUM(CASE WHEN gender = "other" THEN 1 ELSE 0 END) AS other
-        '))
-            ->leftJoin('global_patients', function ($q) {
-                $q->on('global_treatment_plans.patient_id', 'global_patients.patient_id');
-                $q->on('global_treatment_plans.country_id', 'global_patients.country_id');
-            })
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->get();
-
-        $patientsByAgeGapGroupedByCountryColumns = '';
-        $onGoingTreatmentsByAgeGapGroupedByCountryColumns = '';
-
-        for ($i = self::MIN_AGE; $i <= self::MAX_AGE; ($i += self::AGE_GAP)) {
-            if ($i === self::MIN_AGE) {
-                $patientsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) < ' . ($i + 10) .
-                    ' THEN 1 ELSE 0 END) AS `< ' . ($i + self::AGE_GAP) . '`,';
-
-                $onGoingTreatmentsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN start_date <= CURDATE() AND end_date >= CURDATE()
-                AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) < ' . ($i + 10) .
-                    ' THEN 1 ELSE 0 END) AS `< ' . ($i + self::AGE_GAP) . '`,';
-            } elseif ($i < self::MAX_AGE) {
-                $patientsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) < ' . ($i + 10) .
-                    ' THEN 1 ELSE 0 END) AS `' . $i . ' - ' . ($i + self::AGE_GAP) . '`,';
-
-                $onGoingTreatmentsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN start_date <= CURDATE() AND end_date >= CURDATE()
-                AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) < ' . ($i + 10) .
-                    ' THEN 1 ELSE 0 END) AS `' . $i . ' - ' . ($i + self::AGE_GAP) . '`,';
-            } else {
-                $patientsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' THEN 1 ELSE 0 END) AS `>=' . $i . '`';
-
-                $onGoingTreatmentsByAgeGapGroupedByCountryColumns .= '
-                SUM(CASE WHEN start_date <= CURDATE() AND end_date >= CURDATE()
-                AND TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ' . $i .
-                    ' THEN 1 ELSE 0 END) AS `>=' . $i . '`';
-            }
-        }
-
-        $patientsByAgeGapGroupedByCountry = DB::table('global_patients')
-            ->select(DB::raw('
-            country_id, ' . $patientsByAgeGapGroupedByCountryColumns))
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->get();
-
-        $onGoingTreatmentsByAgeGapGroupedByCountry = DB::table('global_patients')
-            ->select(DB::raw('
-            global_patients.country_id, ' . $onGoingTreatmentsByAgeGapGroupedByCountryColumns))
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->join('global_treatment_plans', function ($q) {
-                $q->on('global_treatment_plans.patient_id', 'global_patients.patient_id');
-                $q->on('global_treatment_plans.country_id', 'global_patients.country_id');
-            })
-            ->get();
-
-        $treatmentsByAgeGapGroupedByCountry = DB::table('global_treatment_plans')
-            ->select(DB::raw('
-            global_patients.country_id, ' . $patientsByAgeGapGroupedByCountryColumns))
-            ->where('global_patients.enabled', '=', 1)
-            ->where('global_patients.deleted_at', '=', null)
-            ->groupBy('global_patients.country_id')
-            ->join('global_patients', function ($q) {
-                $q->on('global_treatment_plans.patient_id', 'global_patients.patient_id');
-                $q->on('global_treatment_plans.country_id', 'global_patients.country_id');
-            })
-            ->get();
-
-        return [
-            'patientsByGenderGroupedByCountry' => $patientsByGenderGroupedByCountry,
-            'onGoingTreatmentsByGenderGroupedByCountry' => $onGoingTreatmentsByGenderGroupedByCountry,
-            'treatmentsByGender' => $treatmentsByGender,
-            'patientsByAgeGapGroupedByCountry' => $patientsByAgeGapGroupedByCountry,
-            'onGoingTreatmentsByAgeGapGroupedByCountry' => $onGoingTreatmentsByAgeGapGroupedByCountry,
-            'treatmentsByAgeGapGroupedByCountry' => $treatmentsByAgeGapGroupedByCountry,
-        ];
     }
 }

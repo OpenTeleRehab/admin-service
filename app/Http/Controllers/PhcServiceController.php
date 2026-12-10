@@ -512,8 +512,9 @@ class PhcServiceController extends Controller
     {
         $phcService->load(['users']);
 
+        $country = $phcService->province->region->country;
         $therapistPortalAccessToken = Forwarder::getAccessToken(Forwarder::THERAPIST_SERVICE);
-        $patientPortalAccessToken = Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE);
+        $patientPortalAccessToken = Forwarder::getAccessToken(Forwarder::PATIENT_SERVICE, $country->iso_code);
 
         $responses = Http::pool(fn (Pool $pool) => [
             $pool->as('phc_worker')->withToken($therapistPortalAccessToken)->get(
@@ -524,7 +525,7 @@ class PhcServiceController extends Controller
                     'user_type' => User::GROUP_PHC_WORKER,
                 ]
             ),
-            $pool->as('patient')->withToken($patientPortalAccessToken)->get(
+            $pool->as('patient')->withToken($patientPortalAccessToken)->withHeaders(['country' => $country->iso_code])->get(
                 env('PATIENT_SERVICE_URL') . '/data-clean-up/users/count',
                 [
                     'entity_name' => 'phc_service',
