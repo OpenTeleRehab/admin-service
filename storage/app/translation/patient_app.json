@@ -292,6 +292,8 @@
     "error.message.incorrect.code": "Incorrect code",
     "error.message.therapist": "Please select therapist",
     "error_message.appointment_overlap": "There is already an appointment between selected datetime.",
+    "error_message.appointment_overlap_check_failed": "The appointment could not be checked against other schedules. Please try again later.",
+    "error_message.appointment_invalid_time": "Please select a valid time. The end time must be later than the start time.",
     "error.message.last.name": "Please fill in the last name",
     "error.message.first.name": "Please fill in the first name",
     "error.message.choose.therapist": "Please choose a therapist",

@@ -637,6 +637,8 @@
     "error_message.questionnaire_delete": "Questionnaire cannot be deleted",
     "error_message.questionnaire_create": "Questionnaire cannot be created",
     "error_message.appointment_overlap": "There is already an appointment between selected datetime.",
+    "error_message.appointment_overlap_check_failed": "The appointment could not be checked against other schedules. Please try again later.",
+    "error_message.appointment_invalid_time": "Please select a valid time. The end time must be later than the start time.",
     "error_message.ongoing_treatment_create.full_limit": "You have more than ${number} overlapping treatment plans. Please check the dates so that you do not exceed your possible on-going treatment plan limit.",
     "error_message.treatment_plan_disease_required": "Please choose disease",
     "error_message.organization_not_found": "Organization not found",
