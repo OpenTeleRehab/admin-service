@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\KeycloakHelper;
 use App\Http\Resources\UserResource;
+use App\Models\Device;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -210,5 +211,33 @@ class ProfileController extends Controller
         } catch (\Exception $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Saves the token of the browser the user is in (the admin web app), which pushes are sent to.
+     *
+     * @param \Illuminate\Http\Request $request
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function createFirebaseToken(Request $request)
+    {
+        $validated = $request->validate([
+            'firebase_token' => 'required|string|max:255',
+            'device_id' => 'required|string|max:255',
+        ]);
+        $userId = Auth::id();
+
+        Device::updateOrCreate(
+            ['device_id' => $validated['device_id']],
+            ['user_id' => $userId, 'fcm_token' => $validated['firebase_token']],
+        );
+
+        // The browser's earlier user stops getting its pushes
+        Device::whereNot('user_id', $userId)
+            ->where('fcm_token', $validated['firebase_token'])
+            ->delete();
+
+        return response()->json(['success' => true]);
     }
 }

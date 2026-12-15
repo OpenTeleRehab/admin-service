@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FirebaseService;
+use App\Helpers\TranslationHelper;
+use App\Helpers\UserHelper;
 use App\Models\Forwarder;
 use App\Notifications\PatientCounterReferral;
 use App\Notifications\PatientReferralAssignment;
@@ -9,9 +12,15 @@ use Illuminate\Http\Request;
 use App\Notifications\PatientReferral;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
 {
+    // The push to the admins about a new referral (`sendReferralPush`)
+    const REFERRAL_PUSH_EVENT = 'patient_referral';
+    const REFERRAL_PUSH_TITLE_KEY = 'referral.notification.title';
+    const REFERRAL_PUSH_BODY_KEY = 'referral.notification.body';
+
     public function patientReferral(Request $request)
     {
         $request->validate([
@@ -37,6 +46,13 @@ class NotificationController extends Controller
                 ->get()
                 ->map(function (User $user) use ($healthcareWorker) {
                     $user->notify(new PatientReferral($user, $healthcareWorker));
+
+                    // Not to fail the referral when it fails
+                    try {
+                        $this->sendReferralPush($user, $healthcareWorker->json());
+                    } catch (\Exception $e) {
+                        Log::error('Referral push failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+                    }
                 });
         }
     }
@@ -92,6 +108,37 @@ class NotificationController extends Controller
                 ->map(function (User $user) use ($therapist) {
                     $user->notify(new PatientCounterReferral($user, $therapist));
                 });
+        }
+    }
+
+    /**
+     * Push to the admin's browsers (the admin web app, which reloads its referrals), besides the email. The text falls
+     * back to English until its translations are added.
+     *
+     * @param \App\Models\User $user
+     * @param array $healthcareWorker Who referred the patient
+     *
+     * @return void
+     */
+    private function sendReferralPush(User $user, array $healthcareWorker): void
+    {
+        $tokens = $user->devices->pluck('fcm_token')->filter();
+
+        if ($tokens->isEmpty()) {
+            return;
+        }
+
+        $translations = TranslationHelper::getTranslations($user->language_id);
+        $sender = UserHelper::getFullName($healthcareWorker['last_name'], $healthcareWorker['first_name'], $user->language_id);
+        $title = ($translations[self::REFERRAL_PUSH_TITLE_KEY] ?? '') ?: 'New patient referral';
+        $body = str_replace('${sender_name}', $sender, ($translations[self::REFERRAL_PUSH_BODY_KEY] ?? '') ?: '${sender_name} referred a patient to your clinic');
+
+        foreach ($tokens as $token) {
+            FirebaseService::send([
+                'token' => $token,
+                'notification' => ['title' => $title, 'body' => $body],
+                'data' => ['event_type' => self::REFERRAL_PUSH_EVENT],
+            ]);
         }
     }
 }
