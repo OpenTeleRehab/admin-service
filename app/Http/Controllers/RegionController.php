@@ -623,7 +623,7 @@ class RegionController extends Controller
                     'user_type' => User::GROUP_PHC_WORKER,
                 ]
             ),
-            $pool->as('patient')->withToken($patientPortalAccessToken)->get(
+            $pool->as('patient')->withToken($patientPortalAccessToken)->withHeaders(['country' => $country->iso_code])->get(
                 env('PATIENT_SERVICE_URL') . '/data-clean-up/users/count',
                 [
                     'entity_name' => 'region',
