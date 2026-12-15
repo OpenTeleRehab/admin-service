@@ -84,6 +84,8 @@ class PhcServiceController extends Controller
                         $query->whereHas('province.region', function ($q) use ($filterObj) {
                             $q->where('id', $filterObj->value);
                         });
+                    } elseif ($filterObj->columnName === 'phc_worker_limit') {
+                        $query->where('phc_worker_limit', $filterObj->value);
                     } else {
                         $query->where('phc_services.' . $filterObj->columnName, 'like', '%' .  $filterObj->value . '%');
                     }
