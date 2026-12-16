@@ -424,6 +424,8 @@
     "activity.questionnaires": "Questionnaires",
     "questionnaire.delete_confirmation_title": "Questionnaire deletion",
     "activity.add_to_day": "Add to day",
+    "activity.files_not_downloaded": "${number} file(s) could not be downloaded",
+    "activity.file_has_been_downloaded_successfully": "File has been downloaded successfully.",
     "activity.material": "EDUCATION Material",
     "activity.questionnaire": "Questionnaire",
     "activity.questionnaire.questions": "questions",
