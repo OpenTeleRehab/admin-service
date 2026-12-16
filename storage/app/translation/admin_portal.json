@@ -1314,6 +1314,8 @@
     "referral.phc_request_reason": "Healthcare Worker Reason",
     "referral.therapist_reject_reason": "Therapist Reason",
     "referral.reason": "Reason",
+    "referral.notification.title": "New patient referral",
+    "referral.notification.body": "${sender_name} referred a patient to your clinic",
     "patient.referral.list": "Referral List",
     "patient.referral.accept.title": "Accept Referral",
     "patient.referral.decline.title": "Decline Referral",

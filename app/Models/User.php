@@ -139,6 +139,16 @@ class User extends Authenticatable
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
+    /**
+     * The browsers the user gets pushes in.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function devices()
+    {
+        return $this->hasMany(Device::class);
+    }
+
     public function country()
     {
         return $this->belongsTo(Country::class);
