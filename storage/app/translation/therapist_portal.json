@@ -717,7 +717,6 @@
     "referral.status.invited": "Invited",
     "referral.status.accepted": "Accepted",
     "referral.status.declined": "Declined",
-    "referral.assigned_therapist": "Assigned Therapist",
     "referral.phc_request_reason": "Healthcare Worker Reason",
     "success_message.referral.create": "Patient referral created successfully",
     "referral.lead.and.supplementary": "Lead / Supplementary Healthcare Worker",
