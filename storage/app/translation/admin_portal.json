@@ -1312,6 +1312,7 @@
     "referral.referred_by": "Referred by",
     "referral.lead.and.supplementary": "Lead / Supplementary Healthcare Worker",
     "referral.phc_request_reason": "Healthcare Worker Reason",
+    "referral.assigned_therapist": "Assigned Therapist",
     "referral.therapist_reject_reason": "Therapist Reason",
     "referral.reason": "Reason",
     "referral.notification.title": "New patient referral",
