@@ -167,17 +167,20 @@ class SyncFaqData extends Command
             }
         }
 
-        // Replace all global file IDs in all language content with new stored local file IDs
+        // Replace remote file URLs (base URL + global file ID) in all language content
+        // with the local base URL and the new stored local file IDs
+        $baseUrl = rtrim(env('APP_URL'), '/') . '/api/admin';
+
         foreach ($content as $lang => $html) {
             if (!is_string($html)) continue;
 
             $content[$lang] = preg_replace_callback(
-                '#(/file/)(\d+)#',
-                function ($matches) use ($localFileIds) {
-                    $globalFileId = (int)$matches[2];
+                '#(?:https?://[^\s"\'<>]+?)?/file/(\d+)#',
+                function ($matches) use ($localFileIds, $baseUrl) {
+                    $globalFileId = (int)$matches[1];
                     $localFileId = $localFileIds[$globalFileId] ?? $globalFileId;
 
-                    return '/file/' . $localFileId;
+                    return $baseUrl . '/file/' . $localFileId;
                 },
                 $html
             );

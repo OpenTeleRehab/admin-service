@@ -51,7 +51,7 @@ class SyncTutorialData extends Command
             $this->error('Failed to fetch tutorials from global.');
             return;
         }
-        
+
         $globalTutorialIds = collect($globalTutorials)->pluck('id')->toArray();
         $this->output->progressStart(count($globalTutorials));
         foreach ($globalTutorials as $globalTutorial) {
@@ -141,17 +141,20 @@ class SyncTutorialData extends Command
             }
         }
 
-        // Replace all global file IDs in all language content with new stored local file IDs
+        // Replace remote file URLs (base URL + global file ID) in all language content
+        // with the local base URL and the new stored local file IDs
+        $baseUrl = rtrim(env('APP_URL'), '/') . '/api/admin';
+
         foreach ($content as $lang => $html) {
             if (!is_string($html)) continue;
 
             $content[$lang] = preg_replace_callback(
-                '#(/file/)(\d+)#',
-                function ($matches) use ($localFileIds) {
-                    $globalFileId = (int)$matches[2];
+                '#(?:https?://[^\s"\'<>]+?)?/file/(\d+)#',
+                function ($matches) use ($localFileIds, $baseUrl) {
+                    $globalFileId = (int)$matches[1];
                     $localFileId = $localFileIds[$globalFileId] ?? $globalFileId;
 
-                    return '/file/' . $localFileId;
+                    return $baseUrl . '/file/' . $localFileId;
                 },
                 $html
             );
@@ -173,7 +176,7 @@ class SyncTutorialData extends Command
             if (!is_string($html)) {
                 continue;
             }
-            
+
             preg_match_all('#/file/(\d+)#', $html, $matches);
             if (!empty($matches[1])) {
                 $fileIds = array_merge($fileIds, $matches[1]);
